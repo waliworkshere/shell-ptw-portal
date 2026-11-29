@@ -6,7 +6,7 @@ import { RoleGuard } from '@/components/role-guard';
 import { PayPalCheckout, StaffItem } from '@/components/paypal-checkout';
 import { useStore } from '@/lib/store';
 import { getToken, rpc } from '@/lib/live';
-import { SUBSCRIPTION_PRICE_USD, coursePriceUsd, usd } from '@/lib/access';
+import { RENEWAL_WINDOW_DAYS, SUBSCRIPTION_PRICE_USD, coursePriceUsd, usd } from '@/lib/access';
 import { isComingSoon } from '@/lib/training';
 
 interface StaffRow {
@@ -21,6 +21,13 @@ interface StaffRow {
 
 const SUB_LABEL = 'Annual subscription (Permit to Work & Journey Management)';
 const today = () => new Date().toISOString().slice(0, 10);
+/** Subscribed with more than the renewal window left: no new year can be bought yet. */
+const tooEarly = (s: { subscriptionExpires?: string | null }) => {
+  if (!s.subscriptionExpires || s.subscriptionExpires < today()) return false;
+  const d = new Date(s.subscriptionExpires + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() - RENEWAL_WINDOW_DAYS);
+  return d.toISOString().slice(0, 10) > today();
+};
 
 /** Company Manager pays for their own staff's courses and annual subscriptions in one PayPal checkout. */
 export default function CompanyPayPage() {
@@ -86,10 +93,11 @@ export default function CompanyPayPage() {
     const add: StaffItem[] = [];
     picked.forEach((id) => {
       const s = byId.get(id);
-      if (s && !inBasket(id, 'SUBSCRIPTION')) add.push({ userId: id, userName: s.fullName, company, kind: 'SUBSCRIPTION', label: SUB_LABEL, amountUsd: SUBSCRIPTION_PRICE_USD });
+      if (s && !tooEarly(s) && !inBasket(id, 'SUBSCRIPTION')) add.push({ userId: id, userName: s.fullName, company, kind: 'SUBSCRIPTION', label: SUB_LABEL, amountUsd: SUBSCRIPTION_PRICE_USD });
     });
     setBasket((b) => [...b, ...add]);
   };
+  const skippedForSub = Array.from(picked).filter((id) => { const s = byId.get(id); return s && tooEarly(s); }).length;
   const skippedForCourse = course ? Array.from(picked).filter((id) => { const s = byId.get(id); return s && hasCourse(s, course.id); }).length : 0;
   const addCourse = () => {
     if (!course) return;
@@ -165,8 +173,9 @@ export default function CompanyPayPage() {
               <div className="mt-4 grid gap-3 rounded-xl bg-petrol-50/60 p-3 sm:grid-cols-2">
                 <div>
                   <p className="text-xs font-semibold text-ink">Annual subscription</p>
-                  <p className="text-[11px] text-slate-500">{usd(SUBSCRIPTION_PRICE_USD)} each · Permit to Work & Journey Management. Extends an active one by a year.</p>
+                  <p className="text-[11px] text-slate-500">{usd(SUBSCRIPTION_PRICE_USD)} each · Permit to Work & Journey Management. One year each. Renewal opens {RENEWAL_WINDOW_DAYS} days before it ends.</p>
                   <button disabled={!picked.size} onClick={addSubscription} className="btn-secondary mt-2 w-full text-xs disabled:opacity-40"><Wallet size={14} /> Add for {picked.size || 'selected'} staff</button>
+                  {skippedForSub > 0 && <p className="mt-1 text-[11px] text-slate-500">{skippedForSub} of them {skippedForSub === 1 ? 'is' : 'are'} already subscribed and will be skipped (renewal opens {RENEWAL_WINDOW_DAYS} days before the end date).</p>}
                 </div>
                 <div>
                   <p className="text-xs font-semibold text-ink">Course</p>

@@ -38,7 +38,7 @@ export default function PassportPage() {
   }, [d?.number]);
 
   return (
-    <RoleGuard role={['TRAINEE', 'APPLICANT']}>
+    <RoleGuard role={['TRAINEE', 'APPLICANT', 'ARTELIA_MANAGER', 'ROM']}>
       {d && (
         <div className="mx-auto max-w-5xl px-4 py-6 sm:px-8 sm:py-8">
           <div className="flex flex-wrap items-end justify-between gap-4">

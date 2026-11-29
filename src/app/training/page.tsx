@@ -1,5 +1,7 @@
 'use client';
 
+import { FREE_TRAINING_ROLES } from '@/lib/access';
+
 import Link from 'next/link';
 import { RoleGuard } from '@/components/role-guard';
 import { PriceTag, ProgressBar, SourceBadge } from '@/components/ui';
@@ -22,23 +24,33 @@ export default function LearnerHome() {
   const uid = currentUser?.id ?? '';
   const q = qualification(state, uid);
   const isTrainee = currentUser?.role === 'TRAINEE';
+  // Artelia staff take courses for their own development, not the Permit Holder path.
+  const staff = !!currentUser && FREE_TRAINING_ROLES.includes(currentUser.role);
+  const doneCount = state.enrollments.filter((e) => e.userId === uid && e.completedAt).length;
+  const openCount = state.courses.filter((c) => c.status === 'PUBLISHED' && c.tier && c.lessons.length > 0 && !c.comingSoon).length;
   const registration = state.registrations.find((r) => r.userId === uid);
   const catalogue = state.courses.filter((c) => c.status === 'PUBLISHED' && c.tier);
   const nextStep = q.steps.find((s) => s.status !== 'COMPLETED');
 
   return (
-    <RoleGuard role={['TRAINEE', 'APPLICANT']}>
+    <RoleGuard role={['TRAINEE', 'APPLICANT', 'ARTELIA_MANAGER', 'ROM']}>
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-8">
         <section className="relative overflow-hidden rounded-3xl bg-petrol-600 p-5 text-white sm:p-7">
           <div className="shell-stripe absolute inset-x-0 top-0 h-1" />
           <div className="absolute -right-20 -top-24 h-72 w-72 rounded-full bg-sand-500/10" />
           <div className="relative flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:gap-6">
-            <Ring pct={q.total ? (q.completed / q.total) * 100 : 0} size={104} label={`${q.completed}/${q.total}`} sub="required" dark />
+            {staff ? (
+              <Ring pct={openCount ? (doneCount / openCount) * 100 : 0} size={104} label={`${doneCount}/${openCount}`} sub="completed" dark />
+            ) : (
+              <Ring pct={q.total ? (q.completed / q.total) * 100 : 0} size={104} label={`${q.completed}/${q.total}`} sub="required" dark />
+            )}
             <div className="min-w-0 flex-1">
               <p className="text-xs font-semibold uppercase tracking-widest text-sand-400">{isTrainee ? 'My learning' : 'Training'}</p>
               <h1 className="mt-1 font-display text-2xl font-semibold">{`${greeting()}, ${currentUser?.fullName.split(' ')[0] ?? ''}`}</h1>
               <p className="mt-1 max-w-xl text-sm text-petrol-100">
-                {q.eligible
+                {staff
+                  ? 'Every course is included for Artelia staff. Pick any course below to start.'
+                  : q.eligible
                   ? isTrainee ? 'Every required course is done — you can now register as a Permit Holder.' : 'Your Permit Holder qualification is current.'
                   : nextStep ? `Next up: ${nextStep.course.code} ${nextStep.course.title}.` : 'Pick a course from the catalogue below.'}
               </p>
@@ -55,7 +67,7 @@ export default function LearnerHome() {
         </section>
 
         {/* Qualification path */}
-        <section className="card mt-6">
+        {!staff && <section className="card mt-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <h2 className="font-display text-base font-semibold text-ink">Permit Holder qualification</h2>
@@ -126,7 +138,7 @@ export default function LearnerHome() {
               <AlertTriangle size={14} /> One or more courses are past their target date. You can still complete them.
             </p>
           )}
-        </section>
+        </section>}
 
         {/* Courses menu — Free, Paid Category 1, Paid Category 2 */}
         <h2 className="mt-10 font-display text-lg font-semibold text-ink">Courses</h2>
@@ -153,7 +165,7 @@ export default function LearnerHome() {
                         <span className="app-number text-xs text-slate-400">{course.code}</span>
                         <div className="flex items-center gap-1.5">
                           <SourceBadge source={course.source} />
-                          {SHOW_COURSE_PRICES && <PriceTag price={course.price} tier={course.tier} />}
+                          {SHOW_COURSE_PRICES && (currentUser && FREE_TRAINING_ROLES.includes(currentUser.role) ? <span className="text-[11px] font-semibold text-leaf-600">Included</span> : <PriceTag price={course.price} tier={course.tier} />)}
                           {course.mandatory && <span className="rounded bg-sand-100 px-1.5 py-0.5 text-[11px] font-medium text-sand-700">Required</span>}
                         </div>
                       </div>

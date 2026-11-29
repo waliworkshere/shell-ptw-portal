@@ -80,6 +80,19 @@ export function subscriptionActive(u?: User | null, on = today()) {
   return !!u?.subscription && u.subscription.startsAt <= on && u.subscription.expiresAt >= on;
 }
 
+/** Renewal opens this many days before the current subscription ends. */
+export const RENEWAL_WINDOW_DAYS = 30;
+
+/** Date the renewal opens, or null if the subscription can be bought now (none, ended or within the renewal window). */
+export function renewalOpensOn(u?: User | null, on = today()): string | null {
+  const exp = u?.subscription?.expiresAt;
+  if (!exp || exp < on) return null;
+  const d = new Date(exp + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() - RENEWAL_WINDOW_DAYS);
+  const opens = d.toISOString().slice(0, 10);
+  return opens > on ? opens : null;
+}
+
 /** Permit to Work and Journey Management need the annual subscription (staff tiers are exempt). */
 export function canUsePtwJmp(u?: User | null) {
   if (!u) return false;
@@ -95,8 +108,11 @@ export function paidCourse(state: Pick<AppState, 'orders'>, userId: string, cour
 }
 
 /** Has this person unlocked a paid course (paid order, imported certificate, or an enrolment from before pricing)? */
+/** Artelia staff (Artelia Managers and ROMs) take all courses free of charge. */
+export const FREE_TRAINING_ROLES: Role[] = ['ARTELIA_MANAGER', 'ROM'];
+
 export function courseUnlocked(state: Pick<AppState, 'orders' | 'enrollments'>, u: User, c: Course) {
-  if (!coursePriceUsd(c)) return true;
+  if (!coursePriceUsd(c) || FREE_TRAINING_ROLES.includes(u.role)) return true;
   if (paidCourse(state, u.id, c.id)) return true;
   return state.enrollments.some((e) => e.userId === u.id && e.courseId === c.id);
 }

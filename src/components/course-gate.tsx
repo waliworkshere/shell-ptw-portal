@@ -14,7 +14,7 @@ export function CourseGate({ course, open, onClose, onReady }: { course: Course;
   const [camFail, setCamFail] = useState(false);
 
   async function startCam() {
-    const ok = await proctor.start(`${course.code} · on camera`);
+    const ok = await proctor.start(`${course.code} · on camera`, course.id);
     if (!ok) return setCamFail(true);
     onReady();
   }

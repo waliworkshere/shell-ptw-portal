@@ -125,7 +125,7 @@ export default function LessonPlayerPage() {
 
   if (!course || !lesson) {
     return (
-      <RoleGuard role={['TRAINEE', 'APPLICANT', 'ADMIN']}>
+      <RoleGuard role={['TRAINEE', 'APPLICANT', 'ARTELIA_MANAGER', 'ROM', 'ADMIN']}>
         <div className="mx-auto max-w-3xl px-4 py-6 sm:px-8 sm:py-10 text-sm text-slate-500">Lesson not found.</div>
       </RoleGuard>
     );
@@ -163,7 +163,7 @@ export default function LessonPlayerPage() {
   }
 
   return (
-    <RoleGuard role={['TRAINEE', 'APPLICANT', 'ADMIN']}>
+    <RoleGuard role={['TRAINEE', 'APPLICANT', 'ARTELIA_MANAGER', 'ROM', 'ADMIN']}>
       <Confetti fire={boom} />
       <div className="flex min-h-[calc(100vh-88px)]">
         {/* Outline */}

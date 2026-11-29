@@ -17,7 +17,7 @@ export default function CertificatesPage() {
     .sort((a, b) => new Date(b.enrollment.completedAt!).getTime() - new Date(a.enrollment.completedAt!).getTime());
 
   return (
-    <RoleGuard role={['TRAINEE', 'APPLICANT']}>
+    <RoleGuard role={['TRAINEE', 'APPLICANT', 'ARTELIA_MANAGER', 'ROM']}>
       <div className="mx-auto max-w-5xl px-4 py-6 sm:px-8 sm:py-8">
         <PageHeader title="Certificates" subtitle="Every course you complete issues a certificate with its own number and expiry date." />
 

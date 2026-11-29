@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { RoleGuard } from '@/components/role-guard';
 import { useStore } from '@/lib/store';
-import { SUBSCRIPTION_PRICE_USD, pendingOrder, subscriptionActive, usd } from '@/lib/access';
+import { SUBSCRIPTION_PRICE_USD, pendingOrder, subscriptionActive, usd, RENEWAL_WINDOW_DAYS, renewalOpensOn } from '@/lib/access';
 import { PayPalCheckout } from '@/components/paypal-checkout';
 import { CheckCircle2, Clock, Gauge, GraduationCap, ShieldAlert, Wallet, XCircle } from 'lucide-react';
 
@@ -14,6 +14,7 @@ export default function SubscriptionPage() {
   const { state, currentUser, requestOrder, cancelOrder } = useStore();
   if (!currentUser) return <RoleGuard role={['APPLICANT', 'TRAINEE']}>{null}</RoleGuard>;
   const active = subscriptionActive(currentUser);
+  const opens = renewalOpensOn(currentUser);
   const sub = currentUser.subscription;
   const pending = pendingOrder(state, currentUser.id, 'SUBSCRIPTION');
 
@@ -48,13 +49,19 @@ export default function SubscriptionPage() {
             <p className="mt-1 font-display text-3xl font-semibold text-ink">{usd(SUBSCRIPTION_PRICE_USD)} <span className="text-sm font-normal text-slate-400">/ year</span></p>
             <ul className="mt-4 space-y-2 text-sm text-slate-600">{PAID.map((x) => <li key={x} className="flex gap-2"><CheckCircle2 size={16} className="mt-0.5 shrink-0 text-petrol-600" /> {x}</li>)}</ul>
             <div className="mt-5 space-y-3">
-              <PayPalCheckout kind="SUBSCRIPTION" />
+              {opens ? (
+                <p className="flex items-start gap-2 rounded-xl bg-leaf-50 p-3 text-xs text-leaf-800">
+                  <CheckCircle2 size={15} className="mt-0.5 shrink-0" /> <span>You are subscribed until <b>{sub!.expiresAt}</b>. Renewal opens on <b>{opens}</b>, {RENEWAL_WINDOW_DAYS} days before it ends.</span>
+                </p>
+              ) : (
+                <PayPalCheckout kind="SUBSCRIPTION" />
+              )}
               {pending && (
                 <p className="flex items-start gap-2 rounded-xl bg-sand-50 p-3 text-xs text-sand-800">
                   <Clock size={14} className="mt-0.5 shrink-0" /> <span>You have an earlier payment request ({usd(pending.amountUsd)}). Pay above to switch your subscription on now. <button onClick={() => cancelOrder(pending.id)} className="font-medium text-rust-600 hover:underline">Cancel request</button></span>
                 </p>
               )}
-              <p className="text-[11px] text-slate-400">{active ? 'Paying now adds another year after your current end date.' : 'Your subscription starts as soon as PayPal confirms the payment.'} Your Company Manager can also pay for you from their account.</p>
+              <p className="text-[11px] text-slate-400">{active ? 'Renewing adds one year after your current end date.' : 'Your subscription starts as soon as PayPal confirms the payment and runs for one year.'} Your Company Manager can also pay for you from their account.</p>
             </div>
           </div>
         </div>

@@ -30,7 +30,7 @@ export default function CourseOverviewPage() {
 
   if (!course || (course.status !== 'PUBLISHED' && !preview)) {
     return (
-      <RoleGuard role={['TRAINEE', 'APPLICANT', 'ADMIN']}>
+      <RoleGuard role={['TRAINEE', 'APPLICANT', 'ARTELIA_MANAGER', 'ROM', 'ADMIN']}>
         <div className="mx-auto max-w-3xl px-4 py-6 sm:px-8 sm:py-10 text-sm text-slate-500">This course isn&apos;t available.</div>
       </RoleGuard>
     );
@@ -63,7 +63,7 @@ export default function CourseOverviewPage() {
   }
 
   return (
-    <RoleGuard role={['TRAINEE', 'APPLICANT', 'ADMIN']}>
+    <RoleGuard role={['TRAINEE', 'APPLICANT', 'ARTELIA_MANAGER', 'ROM', 'ADMIN']}>
       <div className="mx-auto max-w-4xl px-4 py-6 sm:px-8 sm:py-10">
         {preview && <PreviewBanner />}
         <Link href={preview ? '/admin/training/preview' : '/training'} className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-ink">

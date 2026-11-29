@@ -75,6 +75,16 @@ const HSSE: NavGroup = {
   ],
 };
 
+const STAFF_TRAINING = {
+  title: 'Training',
+  items: [
+    { href: '/training', label: 'Training', icon: GraduationCap },
+    { href: '/training/roadmap', label: 'Roadmap', icon: Map },
+    { href: '/training/passport', label: 'Safety Passport', icon: Contact },
+    { href: '/training/certificates', label: 'Certificates', icon: Award },
+  ],
+};
+
 const NAV: Record<Role, NavGroup[]> = {
   ADMIN: [
     {
@@ -101,6 +111,7 @@ const NAV: Record<Role, NavGroup[]> = {
   ],
   ARTELIA_MANAGER: [
     { items: [{ href: '/approver/dashboard', label: 'Permit review (all risks)', icon: ClipboardCheck }, { href: '/journeys/monitor', label: 'Journey management', icon: Radar }, { href: '/journeys', label: 'My journeys (JMP)', icon: Route }, { href: '/admin/focal', label: 'HSSE Focal statistics', icon: ClipboardList }, { href: '/swc', label: 'Start Work Checks', icon: ListChecks }, { href: '/site-log', label: 'Site safety logbook', icon: BookOpenCheck }, { href: '/checklists', label: 'Pre-job checklists', icon: ClipboardCheck }, { href: '/equipment', label: 'Equipment certificates', icon: Wrench }] },
+    STAFF_TRAINING,
     HSSE,
     { items: [{ href: '/profile', label: 'My profile', icon: UserCircle }] },
   ],
@@ -115,7 +126,7 @@ const NAV: Record<Role, NavGroup[]> = {
     { items: [{ href: '/profile', label: 'My profile', icon: UserCircle }] },
   ],
   STATION: [{ items: [{ href: '/station/dashboard', label: 'Station overview', icon: Building2 }, { href: '/site-log', label: 'Site safety logbook', icon: BookOpenCheck }, { href: '/checklists', label: 'Pre-job checklists', icon: ClipboardCheck }] }, HSSE, { items: [{ href: '/profile', label: 'My profile', icon: UserCircle }] }],
-  ROM: [{ items: [{ href: '/station/dashboard', label: 'My stations', icon: Building2 }, { href: '/swc', label: 'Start Work Checks', icon: ListChecks }, { href: '/site-log', label: 'Site safety logbook', icon: BookOpenCheck }, { href: '/checklists', label: 'Pre-job checklists', icon: ClipboardCheck }, { href: '/equipment', label: 'Equipment certificates', icon: Wrench }] }, HSSE, { items: [{ href: '/profile', label: 'My profile', icon: UserCircle }] }],
+  ROM: [{ items: [{ href: '/station/dashboard', label: 'My stations', icon: Building2 }, { href: '/swc', label: 'Start Work Checks', icon: ListChecks }, { href: '/site-log', label: 'Site safety logbook', icon: BookOpenCheck }, { href: '/checklists', label: 'Pre-job checklists', icon: ClipboardCheck }, { href: '/equipment', label: 'Equipment certificates', icon: Wrench }] }, STAFF_TRAINING, HSSE, { items: [{ href: '/profile', label: 'My profile', icon: UserCircle }] }],
   APPLICANT: [
     {
       items: [

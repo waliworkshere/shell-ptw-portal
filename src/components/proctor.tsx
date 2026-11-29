@@ -6,12 +6,14 @@
  * self-view keeps running while they move between lessons.
  */
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { Camera, CameraOff, Minimize2, Maximize2 } from 'lucide-react';
+import { useStore } from '@/lib/store';
 
 interface ProctorCtx {
   active: boolean;
   courseLabel: string | null;
-  start: (courseLabel: string) => Promise<boolean>;
+  start: (courseLabel: string, courseId?: string) => Promise<boolean>;
   stop: () => void;
   stream: MediaStream | null;
 }
@@ -21,24 +23,43 @@ const Ctx = createContext<ProctorCtx | null>(null);
 export function ProctorProvider({ children }: { children: React.ReactNode }) {
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [courseLabel, setCourseLabel] = useState<string | null>(null);
+  const [courseId, setCourseId] = useState<string | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const { state, currentUser } = useStore();
+  const pathname = usePathname();
 
-  const start = useCallback(async (label: string) => {
+  const start = useCallback(async (label: string, id?: string) => {
     setCourseLabel(label);
-    if (stream) return true;
+    setCourseId(id ?? null);
+    if (streamRef.current) return true;
     try {
       const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+      streamRef.current = s;
       setStream(s);
       return true;
     } catch {
       return false;
     }
-  }, [stream]);
+  }, []);
 
   const stop = useCallback(() => {
-    stream?.getTracks().forEach((t) => t.stop());
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
     setStream(null);
     setCourseLabel(null);
-  }, [stream]);
+    setCourseId(null);
+  }, []);
+
+  // Turn the camera off when the course is finished, when the learner leaves the
+  // course (lessons, quizzes and final test stay on camera), or signs out.
+  const finished = !!courseId && !!currentUser &&
+    state.enrollments.some((e) => e.userId === currentUser.id && e.courseId === courseId && !!e.completedAt);
+  const leftCourse = !!pathname && (courseId ? !pathname.startsWith(`/training/courses/${courseId}`) : !pathname.startsWith('/training/courses/'));
+  useEffect(() => {
+    if (stream && (finished || leftCourse || !currentUser)) stop();
+  }, [stream, finished, leftCourse, currentUser, stop]);
+  // Also release the camera if the tab is closed.
+  useEffect(() => () => streamRef.current?.getTracks().forEach((t) => t.stop()), []);
 
   return <Ctx.Provider value={{ active: !!stream, courseLabel, start, stop, stream }}>{children}</Ctx.Provider>;
 }

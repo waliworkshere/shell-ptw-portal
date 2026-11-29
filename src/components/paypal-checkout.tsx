@@ -37,6 +37,7 @@ const ERRORS: Record<string, string> = {
   ALREADY_HAS_COURSE: 'Someone in the basket already has one of these courses. Remove it and try again.',
   DUPLICATE: 'The same item is in the basket twice.',
   FORBIDDEN: 'Only the Company Manager can pay for staff.',
+  ALREADY_SUBSCRIBED: 'Already subscribed. Renewal opens 30 days before the current subscription ends.',
 };
 
 let sdk: Promise<any> | null = null;
