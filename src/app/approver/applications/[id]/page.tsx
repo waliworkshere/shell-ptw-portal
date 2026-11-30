@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { RoleGuard } from '@/components/role-guard';
 import { PermitSignoffs, PtwDetailsView } from '@/components/permit-signoff';
+import { ExcavationWorksheetView, excavationPending } from '@/components/excavation-worksheet';
 import { canReviewPermit, canReviewPermits } from '@/lib/access';
 import { permitExpiry, VALIDITY_TEXT } from '@/lib/permit-rules';
 import { CallHoursNote, ScheduleCall, useWorkingHours } from '@/components/call-schedule';
@@ -24,7 +25,7 @@ import { ArrowLeft, FileImage, Check, X, MessageSquareWarning, Video, Camera, Ph
 export default function ApplicationReviewPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { state, decide, addComment, setCallStatus, addCallScreenshot, mode } = useStore();
+  const { state, decide, addComment, setCallStatus, addCallScreenshot, mode, currentUser, decideExcavation } = useStore();
   const live = mode === 'live';
   const liveCall = useRef<LiveCallHandle>(null);
   const [shotMsg, setShotMsg] = useState('');
@@ -102,6 +103,10 @@ export default function ApplicationReviewPage() {
       setPendingAction(action);
       return;
     }
+    if (action === 'APPROVE' && excavationPending(app!)) {
+      alert('This excavation is deeper than 1.5 m: the Project Manager and Artelia HSSE must approve the excavation worksheet first.');
+      return;
+    }
     if (action === 'APPROVE' && !callSatisfied) {
       alert('End the video verification call with the Permit Holder before approving.');
       return;
@@ -145,6 +150,10 @@ export default function ApplicationReviewPage() {
         <div className="mt-6 grid gap-6 lg:grid-cols-3">
           <div className="space-y-6 lg:col-span-2">
             <PtwDetailsView app={app} />
+            {app.excavation && (
+              <ExcavationWorksheetView a={app} canPm={false} canHsse={(currentUser?.role === 'ARTELIA_MANAGER' || currentUser?.role === 'ADMIN') && !['APPROVED', 'CLOSED', 'REJECTED', 'CANCELLED'].includes(app.status)}
+                onDecide={(who, d, n) => decideExcavation(app.id, who, d, n)} />
+            )}
             {['APPROVED', 'CLOSED'].includes(app.status) && <PermitSignoffs app={app} as="ISSUER" />}
             <div className="card">
               <h2 className="font-display text-sm font-semibold text-ink">Permit Holder</h2>
@@ -394,7 +403,8 @@ export default function ApplicationReviewPage() {
                   )}
                   <p className="mt-3 rounded-md bg-petrol-50 px-3 py-2 text-xs text-petrol-700"><b>{app.riskLevel} risk.</b> {VALIDITY_TEXT[app.riskLevel]}.</p>
                   <div className="mt-4 flex flex-col gap-2">
-                    <button onClick={() => submitDecision('APPROVE')} disabled={!callSatisfied} className="btn-primary disabled:opacity-40">
+                    {excavationPending(app) && <p className="w-full text-xs text-sand-700">Waiting for the excavation worksheet approvals (Project Manager and Artelia HSSE) before the permit can be issued.</p>}
+                    <button onClick={() => submitDecision('APPROVE')} disabled={!callSatisfied || excavationPending(app)} title={excavationPending(app) ? 'Waiting for the PM and Artelia HSSE to approve the excavation worksheet' : undefined} className="btn-primary disabled:opacity-40">
                       <Check size={16} /> Approve &amp; issue permit
                     </button>
                     <button onClick={() => setPendingAction('REQUEST_CHANGES')} className="btn-secondary">

@@ -6,6 +6,7 @@ import { RoleGuard } from '@/components/role-guard';
 import { StatusStamp } from '@/components/status-stamp';
 import { RiskBadge } from '@/components/ui';
 import { PermitSignoffs, PtwDetailsView } from '@/components/permit-signoff';
+import { ExcavationWorksheetView, isSitePm } from '@/components/excavation-worksheet';
 import { useStore } from '@/lib/store';
 import { myStationIds } from '@/lib/access';
 import { generatePermitPdf } from '@/lib/permit-pdf';
@@ -15,7 +16,7 @@ import { ArrowLeft, Download } from 'lucide-react';
 /** A permit at the station, as the site representative (station login or ROM) sees it. */
 export default function StationPermitPage() {
   const { id } = useParams<{ id: string }>();
-  const { state, currentUser } = useStore();
+  const { state, currentUser, decideExcavation } = useStore();
   const app = state.applications.find((a) => a.id === id);
   const mine = myStationIds(currentUser);
   if (!app || !mine.includes(app.stationId))
@@ -37,6 +38,10 @@ export default function StationPermitPage() {
         </div>
         {app.permitNumber && <button onClick={() => generatePermitPdf({ application: app, station, permitType, holder })} className="btn-secondary mt-4"><Download size={15} /> Permit PDF</button>}
         <div className="mt-6 space-y-6">
+          {app.excavation && (
+            <ExcavationWorksheetView a={app} canHsse={false} canPm={isSitePm(currentUser, app.stationId, state.users) && !['APPROVED', 'CLOSED', 'REJECTED', 'CANCELLED'].includes(app.status)}
+              onDecide={(who, d, n) => decideExcavation(app.id, who, d, n)} />
+          )}
           <PermitSignoffs app={app} as="SITE" />
           <PtwDetailsView app={app} />
         </div>

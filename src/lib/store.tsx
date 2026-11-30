@@ -2,7 +2,8 @@
 
 import { activityLabel } from './work-checks';
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
-import { AppState, Application, ApplicationStatus, User, FuelStation, PermitType, UploadedDocument, RiskLevel, CallStatus, CallScreenshot, Course, Lesson, Enrollment, PermitHolderRegistration, JourneyPlan, Payment, PaymentMethod, HsseReport, HsseStatus, SosAlert, HSSE_TYPE_SHORT, Company, PtwCard, CertUpload, Redemption, PassportForm, FocalContract, FocalReport, Order, WorkCheck, Likelihood, PtwFormDetails, StoredDoc } from './types';
+import { AppState, Application, ApplicationStatus, User, FuelStation, PermitType, UploadedDocument, RiskLevel, CallStatus, CallScreenshot, Course, Lesson, Enrollment, PermitHolderRegistration, JourneyPlan, Payment, PaymentMethod, HsseReport, HsseStatus, SosAlert, HSSE_TYPE_SHORT, Company, PtwCard, CertUpload, Redemption, PassportForm, FocalContract, FocalReport, Order, WorkCheck, Likelihood, PtwFormDetails, StoredDoc, Inspection, Grievance, ExcavationWorksheet } from './types';
+import { INSPECTION_LABEL, INSPECTION_PREFIX } from './inspections';
 import type { RomRow } from './rom-import';
 import { nextCertificateNumber } from './training';
 import { ROLE_LABEL } from './types';
@@ -13,7 +14,7 @@ import { seedState, IMPORT_SAMPLE } from './mock-data';
 import { preloadBrand } from './brand-assets';
 import { AppMode, NEWEST_FIRST, SYNCED, SyncedKey, WireRecord, authError, getMode, getToken, rid, rpc, setMode, setToken } from './live';
 
-const STORAGE_KEY = 'shell-ptw-prototype-state-v10';
+const STORAGE_KEY = 'shell-ptw-prototype-state-v11';
 
 interface StoreContextValue {
   state: AppState;
@@ -91,6 +92,7 @@ interface StoreContextValue {
     videoRecorded: boolean;
     ptwForm?: PtwFormDetails;
     paperForms?: StoredDoc[];
+    excavation?: ExcavationWorksheet;
   }) => Application;
   decide: (
     applicationId: string,
@@ -119,6 +121,12 @@ interface StoreContextValue {
   setDeactivated: (userId: string, reason: string | null) => void;
   saveWorkCheck: (c: Omit<WorkCheck, 'id' | 'userId' | 'userName' | 'company' | 'createdAt'>) => WorkCheck;
   updateWorkCheck: (id: string, patch: Partial<WorkCheck>) => void;
+  saveInspection: (i: Omit<Inspection, 'id' | 'refNo' | 'inspectorId' | 'inspectorName' | 'inspectorRole' | 'createdAt' | 'timeline'>) => Inspection;
+  updateInspection: (id: string, patch: Partial<Inspection>, note?: string) => void;
+  saveGrievance: (g: Omit<Grievance, 'id' | 'refNo' | 'createdAt' | 'timeline' | 'status' | 'reporterId' | 'reporterName' | 'reporterCompany'> & { reporterPhone?: string }) => Grievance;
+  updateGrievance: (id: string, patch: Partial<Grievance>, note?: string) => void;
+  /** PM or Artelia HSSE decision on a permit's excavation worksheet. */
+  decideExcavation: (applicationId: string, who: 'PM' | 'HSSE', decision: 'APPROVED' | 'RETURNED', note: string) => void;
   /** Permit sign-offs: site representative at start / close-out, Permit Issuer close-out. */
   signPermit: (applicationId: string, kind: 'siteAck' | 'siteCloseAck' | 'issuerCloseOut', note: string) => void;
   /** Uploads an equipment certificate (gas detector calibration, lifting gear, power tools…) for checking. */
@@ -183,7 +191,7 @@ const EMPTY_LIVE: AppState = {
   currentUserId: null,
   users: [], stations: [], permitTypes: [], applications: [], auditLogs: [], screenshotGallery: [],
   courses: [], enrollments: [], registrations: [], journeys: [], payments: [], hsseReports: [], sosAlerts: [],
-  faceChecks: [], tourDone: [], companies: [], ptwCards: [], certUploads: [], redemptions: [], focalReports: [], orders: [], workChecks: [],
+  faceChecks: [], tourDone: [], companies: [], ptwCards: [], certUploads: [], redemptions: [], focalReports: [], orders: [], workChecks: [], inspections: [], grievances: [],
 };
 
 /** Bump when new catalogue items (courses, permit types, stations) ship in code. */
@@ -904,6 +912,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           videoRecorded: input.videoRecorded,
           ...(input.ptwForm ? { ptwForm: input.ptwForm } : {}),
           ...(input.paperForms?.length ? { paperForms: input.paperForms } : {}),
+          ...(input.excavation ? { excavation: { ...input.excavation, submittedAt: nowIso } } : {}),
           callStatus: 'NOT_STARTED',
           callScreenshots: [],
           submittedAt: nowIso,
@@ -1180,6 +1189,68 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const updateWorkCheck = useCallback((id: string, patch: Partial<WorkCheck>) => {
     setState((s) => ({ ...s, workChecks: s.workChecks.map((w) => (w.id === id ? { ...w, ...patch } : w)) }));
+  }, []);
+
+  const nextRef = (prefix: string, existing: { refNo: string }[]) => {
+    const yr = new Date().getFullYear();
+    const n = existing.filter((x) => x.refNo?.startsWith(`${prefix}-${yr}-`)).length + 1;
+    return `${prefix}-${yr}-${String(n).padStart(4, '0')}`;
+  };
+
+  const saveInspection: StoreContextValue['saveInspection'] = useCallback((i) => {
+    const s0 = stateRef.current;
+    const me = s0.users.find((u) => u.id === s0.currentUserId);
+    const at = new Date().toISOString();
+    const saved: Inspection = {
+      ...i, id: `ins-${rid()}`, refNo: nextRef(INSPECTION_PREFIX[i.kind], s0.inspections), inspectorId: me?.id ?? '', inspectorName: me?.fullName ?? '',
+      inspectorRole: me?.role ?? 'ADMIN', createdAt: at, timeline: [{ id: rid(), at, actor: me?.fullName ?? '', label: `${INSPECTION_LABEL[i.kind]} submitted` }],
+    };
+    setState((s) => ({ ...s, inspections: [saved, ...s.inspections] }));
+    addAuditLog('INSPECTION', `${saved.inspectorName}: ${INSPECTION_LABEL[i.kind]} ${saved.refNo} — ${i.place}${i.company ? ` (${i.company})` : ''}, ${i.actions.length} action(s)`);
+    return saved;
+  }, [addAuditLog]);
+
+  const updateInspection = useCallback((id: string, patch: Partial<Inspection>, note?: string) => {
+    setState((s) => {
+      const me = s.users.find((u) => u.id === s.currentUserId);
+      return { ...s, inspections: s.inspections.map((x) => (x.id === id ? { ...x, ...patch, timeline: note ? [...x.timeline, { id: rid(), at: new Date().toISOString(), actor: me?.fullName ?? '', label: note }] : x.timeline } : x)) };
+    });
+  }, []);
+
+  const saveGrievance: StoreContextValue['saveGrievance'] = useCallback((g) => {
+    const s0 = stateRef.current;
+    const me = s0.users.find((u) => u.id === s0.currentUserId);
+    const at = new Date().toISOString();
+    const saved: Grievance = {
+      ...g, id: `grv-${rid()}`, refNo: nextRef('WG', s0.grievances), status: 'NEW', createdAt: at,
+      reporterId: g.anonymous ? undefined : me?.id, reporterName: g.anonymous ? 'Anonymous' : me?.fullName ?? '', reporterCompany: g.anonymous ? undefined : me?.company,
+      reporterPhone: g.anonymous ? undefined : g.reporterPhone ?? me?.phone,
+      timeline: [{ id: rid(), at, actor: g.anonymous ? 'Anonymous' : me?.fullName ?? '', label: 'Worker welfare grievance raised' }],
+    };
+    setState((s) => ({ ...s, grievances: [saved, ...s.grievances] }));
+    return saved;
+  }, []);
+
+  const updateGrievance = useCallback((id: string, patch: Partial<Grievance>, note?: string) => {
+    setState((s) => {
+      const me = s.users.find((u) => u.id === s.currentUserId);
+      return { ...s, grievances: s.grievances.map((x) => (x.id === id ? { ...x, ...patch, timeline: note ? [...x.timeline, { id: rid(), at: new Date().toISOString(), actor: me?.fullName ?? '', label: note }] : x.timeline } : x)) };
+    });
+  }, []);
+
+  const decideExcavation = useCallback((applicationId: string, who: 'PM' | 'HSSE', decision: 'APPROVED' | 'RETURNED', note: string) => {
+    setState((s) => {
+      const me = s.users.find((u) => u.id === s.currentUserId);
+      const at = new Date().toISOString();
+      const sign = { by: me?.fullName ?? '', byId: me?.id, role: who === 'PM' ? 'Project Manager' : 'Artelia HSSE', at, note: note || undefined, decision };
+      const label = `Excavation worksheet ${decision === 'APPROVED' ? 'approved' : 'returned for changes'} by ${who === 'PM' ? 'the Project Manager' : 'Artelia HSSE'}${note ? `: ${note}` : ''}`;
+      return {
+        ...s,
+        applications: s.applications.map((a) => (a.id === applicationId && a.excavation
+          ? { ...a, excavation: { ...a.excavation, [who === 'PM' ? 'pmApproval' : 'hsseApproval']: sign }, updatedAt: at, timeline: [...a.timeline, { id: rid(), at, actor: sign.by, label }] }
+          : a)),
+      };
+    });
   }, []);
 
   const signPermit = useCallback((applicationId: string, kind: 'siteAck' | 'siteCloseAck' | 'issuerCloseOut', note: string) => {
@@ -1914,6 +1985,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         saveWorkCheck,
         lookupWorkRef,
         updateWorkCheck,
+        saveInspection,
+        updateInspection,
+        saveGrievance,
+        updateGrievance,
+        decideExcavation,
         signPermit,
         submitEquipmentCert,
         addCallScreenshot,

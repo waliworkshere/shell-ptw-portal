@@ -99,7 +99,7 @@ export interface WireRecord {
 export const SYNCED = [
   'users', 'stations', 'permitTypes', 'applications', 'auditLogs', 'screenshotGallery', 'courses', 'enrollments',
   'registrations', 'journeys', 'payments', 'hsseReports', 'sosAlerts', 'faceChecks', 'companies', 'ptwCards',
-  'certUploads', 'redemptions', 'focalReports', 'orders', 'workChecks',
+  'certUploads', 'redemptions', 'focalReports', 'orders', 'workChecks', 'inspections', 'grievances',
 ] as const;
 export type SyncedKey = (typeof SYNCED)[number];
 
@@ -114,6 +114,8 @@ export const NEWEST_FIRST: Partial<Record<SyncedKey, string>> = {
   faceChecks: 'at',
   orders: 'requestedAt',
   workChecks: 'createdAt',
+  inspections: 'createdAt',
+  grievances: 'createdAt',
   registrations: 'submittedAt',
   ptwCards: 'issuedAt',
   certUploads: 'submittedAt',

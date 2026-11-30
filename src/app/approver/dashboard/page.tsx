@@ -1,5 +1,7 @@
 'use client';
 
+import { ExcavationInbox } from '@/components/excavation-inbox';
+
 import Link from 'next/link';
 import { useState } from 'react';
 import { RoleGuard } from '@/components/role-guard';
@@ -33,6 +35,8 @@ export default function ApproverDashboard() {
     <RoleGuard role={['APPROVER', 'ARTELIA_MANAGER', 'COMPANY_MANAGER', 'ADMIN']} can={canReviewPermits}>
       <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-8 sm:py-8">
         <DashboardHero name={currentUser?.fullName ?? ''} subtitle={all ? `${queue.length} permit request${queue.length === 1 ? '' : 's'} waiting for you across ${state.stations.filter((s) => s.status !== 'INACTIVE').length} Shell sites${currentUser?.role === 'ARTELIA_MANAGER' ? ', including High risk' : ''}.` : `${queue.length} Low / Medium risk permit request${queue.length === 1 ? '' : 's'} from ${co} waiting for you. High risk permits go to the Permit Issuer or Artelia Manager.`} />
+
+        <ExcavationInbox />
 
         {sos.length > 0 && (
           <Link href="/hsse#sos" className="flex items-center gap-3 rounded-2xl bg-rust-500 px-5 py-4 text-white shadow-lg">

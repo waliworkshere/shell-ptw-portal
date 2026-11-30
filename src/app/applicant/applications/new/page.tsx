@@ -9,7 +9,8 @@ import type { PtwFormDetails, StoredDoc } from '@/lib/types';
 import { useRouter } from 'next/navigation';
 import { RoleGuard } from '@/components/role-guard';
 import { useStore } from '@/lib/store';
-import { RISK_DESCRIPTION, RISK_LABEL, RiskLevel, UploadedDocument, jhaRequired } from '@/lib/types';
+import { RISK_DESCRIPTION, RISK_LABEL, RiskLevel, UploadedDocument, jhaRequired, ExcavationWorksheet } from '@/lib/types';
+import { ExcavationWorksheetForm, excavationComplete, isExcavationWork } from '@/components/excavation-worksheet';
 import { ArrowLeft, ArrowRight, Camera, CheckCircle2, Lightbulb, Loader2, ScanText, Upload, Video } from 'lucide-react';
 import { matchFields, readDocument } from '@/lib/ocr';
 import { OcrUploadButton } from '@/components/ocr-upload';
@@ -139,16 +140,19 @@ export default function NewApplicationPage() {
   const [jhaDocument, setJhaDocument] = useState<UploadedDocument | undefined>();
   const [ptwForm, setPtwForm] = useState<PtwFormDetails>(emptyPtwForm());
   const [paperForms, setPaperForms] = useState<StoredDoc[]>([]);
+  const [excavation, setExcavation] = useState<ExcavationWorksheet | undefined>();
 
   const permitType = state.permitTypes.find((p) => p.id === permitTypeId);
   const needsJha = riskLevel ? jhaRequired(riskLevel) : false;
+  const excavating = isExcavationWork(ptwForm, permitType);
+  const site = state.stations.find((x) => x.id === stationId);
 
   function canProceed() {
     if (step === 0) return !!stationId;
     if (step === 1) return !!permitTypeId;
     if (step === 2) return !!riskLevel;
     if (step === 3) return (permitType?.fields ?? []).filter((f) => f.required && !fromProfile(f)).every((f) => fieldValues[f.key]?.trim());
-    if (step === 4) return ptwFormComplete(ptwForm);
+    if (step === 4) return ptwFormComplete(ptwForm) && (!excavating || excavationComplete(excavation));
     if (step === 5) {
       const requiredDocs = permitType?.documents.filter((d) => d.required) ?? [];
       const uploadedKeys = documents.map((d) => d.key);
@@ -213,6 +217,7 @@ export default function NewApplicationPage() {
       videoRecorded: false,
       ptwForm: { ...ptwForm, holderPhone: ptwForm.holderPhone ?? currentUser?.phone },
       paperForms,
+      excavation: excavating && excavation ? excavation : undefined,
     });
     router.push(`/applicant/applications/${created.id}`);
   }
@@ -340,7 +345,13 @@ export default function NewApplicationPage() {
           )}
 
           {step === 4 && permitType && (
-            <PtwDetailsForm value={ptwForm} onChange={setPtwForm} papers={paperForms} onPapers={setPaperForms} />
+            <div className="space-y-6">
+              <PtwDetailsForm value={ptwForm} onChange={setPtwForm} papers={paperForms} onPapers={setPaperForms} />
+              {excavating && (
+                <ExcavationWorksheetForm value={excavation} onChange={setExcavation}
+                  defaults={{ siteName: site ? `${site.name} / ${site.code}` : '', siteAddress: site?.location ?? '', startDate: ptwForm.validFrom ?? '', endDate: ptwForm.validTo ?? '', purpose: ptwForm.workToBeDone ?? '' }} />
+              )}
+            </div>
           )}
 
           {step === 5 && permitType && (
@@ -426,6 +437,7 @@ export default function NewApplicationPage() {
                 <p><span className="text-slate-400">Work order:</span> {ptwForm.workOrderNo || '—'}</p>
                 <p><span className="text-slate-400">Valid:</span> {ptwForm.validFrom} to {ptwForm.validTo}{ptwForm.timeFrom ? `, ${ptwForm.timeFrom}–${ptwForm.timeTo ?? ''}` : ''}</p>
                 <p><span className="text-slate-400">Isolations:</span> {ptwForm.isolations?.filter((i) => i.equipment).length || 'None'} · <span className="text-slate-400">Paper forms:</span> {paperForms.length}</p>
+                {excavating && excavation && <p><span className="text-slate-400">Excavation:</span> {excavation.depthM} m deep{excavation.required ? ' · worksheet attached, needs PM and Artelia HSSE approval before the permit is issued' : ''}</p>}
                 <p><span className="text-slate-400">WCF:</span> {wcfDocument?.fileName || 'Not uploaded'}</p>
                 {needsJha && <p><span className="text-slate-400">JHA/RA:</span> {jhaDocument?.fileName || 'Not uploaded'}</p>}
                 <p><span className="text-slate-400">Other documents:</span> {documents.map((d) => d.fileName).join(', ') || 'None'}</p>

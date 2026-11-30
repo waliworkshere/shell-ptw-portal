@@ -17,6 +17,7 @@ import { Role, ROLE_LABEL, roleLabelOf } from '@/lib/types';
 import { initials } from '@/lib/roles';
 import { BrandLockup, PrototypeRibbon, Wordmark } from './brand';
 import { SosButton } from './sos';
+import { WelfareButton } from './welfare-button';
 import { Tour, TIPS } from './tour';
 import { ProctorPip } from './proctor';
 import { LangToggle } from './i18n';
@@ -60,6 +61,7 @@ import {
   Eye,
   BookOpenCheck,
   Wrench,
+  HeartHandshake,
 } from 'lucide-react';
 
 type NavItem = { href: string; label: string; icon: React.ElementType };
@@ -106,17 +108,17 @@ const NAV: Record<Role, NavGroup[]> = {
         { href: '/admin/certificates', label: 'Certificate checks', icon: FileBadge },
       ],
     },
-    { title: 'Operations', items: [{ href: '/hsse', label: 'SOS & HSSE reports', icon: ShieldAlert }, { href: '/admin/rewards', label: 'Points & rewards', icon: Gift }, { href: '/admin/payments', label: 'Payments & subscriptions', icon: Wallet }, { href: '/admin/focal', label: 'HSSE Focal', icon: ClipboardList }, { href: '/site-log', label: 'Site safety logbook', icon: BookOpenCheck }, { href: '/checklists', label: 'Pre-job checklists', icon: ClipboardCheck }, { href: '/equipment', label: 'Equipment certificates', icon: Wrench }, { href: '/journeys/monitor', label: 'Journey management', icon: Radar }, { href: '/admin/audit-logs', label: 'Audit logs', icon: ScrollText }] },
+    { title: 'Operations', items: [{ href: '/hsse', label: 'SOS & HSSE reports', icon: ShieldAlert }, { href: '/inspections', label: 'Inspections & audits', icon: ClipboardCheck }, { href: '/welfare', label: 'Welfare grievances', icon: HeartHandshake }, { href: '/admin/rewards', label: 'Points & rewards', icon: Gift }, { href: '/admin/payments', label: 'Payments & subscriptions', icon: Wallet }, { href: '/admin/focal', label: 'HSSE Focal', icon: ClipboardList }, { href: '/site-log', label: 'Site safety logbook', icon: BookOpenCheck }, { href: '/checklists', label: 'Pre-job checklists', icon: ClipboardCheck }, { href: '/equipment', label: 'Equipment certificates', icon: Wrench }, { href: '/journeys/monitor', label: 'Journey management', icon: Radar }, { href: '/admin/audit-logs', label: 'Audit logs', icon: ScrollText }] },
     { items: [{ href: '/profile', label: 'My profile', icon: UserCircle }] },
   ],
   ARTELIA_MANAGER: [
-    { items: [{ href: '/approver/dashboard', label: 'Permit review (all risks)', icon: ClipboardCheck }, { href: '/journeys/monitor', label: 'Journey management', icon: Radar }, { href: '/journeys', label: 'My journeys (JMP)', icon: Route }, { href: '/admin/focal', label: 'HSSE Focal statistics', icon: ClipboardList }, { href: '/swc', label: 'Start Work Checks', icon: ListChecks }, { href: '/site-log', label: 'Site safety logbook', icon: BookOpenCheck }, { href: '/checklists', label: 'Pre-job checklists', icon: ClipboardCheck }, { href: '/equipment', label: 'Equipment certificates', icon: Wrench }] },
+    { items: [{ href: '/approver/dashboard', label: 'Permit review (all risks)', icon: ClipboardCheck }, { href: '/journeys/monitor', label: 'Journey management', icon: Radar }, { href: '/journeys', label: 'My journeys (JMP)', icon: Route }, { href: '/admin/focal', label: 'HSSE Focal statistics', icon: ClipboardList }, { href: '/inspections', label: 'Inspections & audits', icon: ClipboardCheck }, { href: '/welfare', label: 'Welfare grievances', icon: HeartHandshake }, { href: '/swc', label: 'Start Work Checks', icon: ListChecks }, { href: '/site-log', label: 'Site safety logbook', icon: BookOpenCheck }, { href: '/checklists', label: 'Pre-job checklists', icon: ClipboardCheck }, { href: '/equipment', label: 'Equipment certificates', icon: Wrench }] },
     STAFF_TRAINING,
     HSSE,
     { items: [{ href: '/profile', label: 'My profile', icon: UserCircle }] },
   ],
   COMPANY_MANAGER: [
-    { items: [{ href: '/approver/dashboard', label: 'Permit review (low & medium)', icon: ClipboardCheck }, { href: '/company/pay', label: 'Pay for staff', icon: Wallet }, { href: '/journeys', label: 'My journeys (JMP)', icon: Route }, { href: '/swc', label: 'Start Work Checks', icon: ListChecks }, { href: '/site-log', label: 'Site safety logbook', icon: BookOpenCheck }, { href: '/checklists', label: 'Pre-job checklists', icon: ClipboardCheck }, { href: '/equipment', label: 'Equipment certificates', icon: Wrench }] },
+    { items: [{ href: '/approver/dashboard', label: 'Permit review (low & medium)', icon: ClipboardCheck }, { href: '/company/pay', label: 'Pay for staff', icon: Wallet }, { href: '/inspections', label: 'Inspections & audits', icon: ClipboardCheck }, { href: '/journeys', label: 'My journeys (JMP)', icon: Route }, { href: '/swc', label: 'Start Work Checks', icon: ListChecks }, { href: '/site-log', label: 'Site safety logbook', icon: BookOpenCheck }, { href: '/checklists', label: 'Pre-job checklists', icon: ClipboardCheck }, { href: '/equipment', label: 'Equipment certificates', icon: Wrench }] },
     HSSE,
     { items: [{ href: '/profile', label: 'My profile', icon: UserCircle }] },
   ],
@@ -126,7 +128,7 @@ const NAV: Record<Role, NavGroup[]> = {
     { items: [{ href: '/profile', label: 'My profile', icon: UserCircle }] },
   ],
   STATION: [{ items: [{ href: '/station/dashboard', label: 'Station overview', icon: Building2 }, { href: '/site-log', label: 'Site safety logbook', icon: BookOpenCheck }, { href: '/checklists', label: 'Pre-job checklists', icon: ClipboardCheck }] }, HSSE, { items: [{ href: '/profile', label: 'My profile', icon: UserCircle }] }],
-  ROM: [{ items: [{ href: '/station/dashboard', label: 'My sites', icon: Building2 }, { href: '/swc', label: 'Start Work Checks', icon: ListChecks }, { href: '/site-log', label: 'Site safety logbook', icon: BookOpenCheck }, { href: '/checklists', label: 'Pre-job checklists', icon: ClipboardCheck }, { href: '/equipment', label: 'Equipment certificates', icon: Wrench }] }, STAFF_TRAINING, HSSE, { items: [{ href: '/profile', label: 'My profile', icon: UserCircle }] }],
+  ROM: [{ items: [{ href: '/station/dashboard', label: 'My sites', icon: Building2 }, { href: '/inspections', label: 'Inspections & audits', icon: ClipboardCheck }, { href: '/swc', label: 'Start Work Checks', icon: ListChecks }, { href: '/site-log', label: 'Site safety logbook', icon: BookOpenCheck }, { href: '/checklists', label: 'Pre-job checklists', icon: ClipboardCheck }, { href: '/equipment', label: 'Equipment certificates', icon: Wrench }] }, STAFF_TRAINING, HSSE, { items: [{ href: '/profile', label: 'My profile', icon: UserCircle }] }],
   APPLICANT: [
     {
       items: [
@@ -263,7 +265,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (!currentUser) return null;
   if (mode === 'live' && mustChange) return <MustChangePassword />;
 
-  const focalItems = [{ href: '/focal', label: 'HSSE Focal', icon: ClipboardList }, ...(currentUser.role === 'APPLICANT' || currentUser.role === 'TRAINEE' ? [{ href: '/approver/dashboard', label: 'Company permit review', icon: ClipboardCheck }] : [])];
+  const focalItems = [{ href: '/focal', label: 'HSSE Focal', icon: ClipboardList }, { href: '/inspections', label: 'Inspections & audits', icon: ClipboardCheck }, ...(currentUser.role === 'APPLICANT' || currentUser.role === 'TRAINEE' ? [{ href: '/approver/dashboard', label: 'Company permit review', icon: ClipboardCheck }] : [])];
   const groups = currentUser.hsseFocal?.active
     ? [NAV[currentUser.role][0], { title: 'HSSE Focal', items: focalItems }, ...NAV[currentUser.role].slice(1)]
     : NAV[currentUser.role];
@@ -433,6 +435,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </div>
       <SosButton />
+      <WelfareButton />
       <IncomingCall />
       <ProctorPip />
       <Tour />

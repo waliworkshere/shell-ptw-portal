@@ -8,6 +8,7 @@ import { myStationIds } from '@/lib/access';
 import { StatusStamp } from '@/components/status-stamp';
 import { JourneyStamp, RiskBadge } from '@/components/ui';
 import { Kpi } from '@/components/charts';
+import { ExcavationInbox } from '@/components/excavation-inbox';
 import { DashboardHero, QuickAction, StatusDonut } from '@/components/dashboard';
 import { overdueState } from '@/lib/journey';
 import { fmtDate, fmtDateTime } from '@/lib/training';
@@ -52,6 +53,8 @@ export default function StationDashboard() {
           </div>
         )}
         {currentUser?.role === 'ROM' && mine.length === 0 && <p className="rounded-lg bg-sand-50 px-4 py-3 text-sm text-sand-700">No stations are assigned to you yet. Ask the Gemsafety administrator to add you to the ROM list.</p>}
+
+        <ExcavationInbox />
 
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
           <Kpi icon={ClipboardList} label="Total requests" value={apps.length} tone="navy" />

@@ -160,6 +160,86 @@ export interface Order {
   paidById?: string;
 }
 
+/* ============================================================
+ * Inspections & audits, worker welfare grievances
+ * ============================================================ */
+
+export type InspectionKind = 'SITE' | 'ACCOMMODATION';
+export type InspectionAnswer = 'OK' | 'NOT_OK' | 'NA';
+
+export interface InspectionAction {
+  id: string;
+  /** Template item the action came from. */
+  itemKey: string;
+  text: string;
+  priority?: 'A' | 'B' | 'C' | 'D';
+  dueAt?: string;
+  owner?: string;
+  done: boolean;
+  doneBy?: string;
+  doneAt?: string;
+  doneNote?: string;
+  evidence?: StoredDoc[];
+}
+
+/** Site HSSE inspection (Artelia staff, Contractor Managers, HSSE Focals) or worker accommodation audit (Artelia staff). */
+export interface Inspection {
+  id: string;
+  refNo: string;
+  kind: InspectionKind;
+  inspectorId: string;
+  inspectorName: string;
+  inspectorRole: Role;
+  /** Contractor company inspected: its Contractor Manager and HSSE Focal receive the report. */
+  company?: string;
+  stationId?: string;
+  place: string;
+  projectManager?: string;
+  siteManager?: string;
+  date: string; // YYYY-MM-DD
+  answers: Record<string, { v: InspectionAnswer; comment?: string; photos?: StoredDoc[] }>;
+  summary?: string;
+  actions: InspectionAction[];
+  createdAt: string;
+  timeline: TimelineEntry[];
+}
+
+export type GrievanceStatus = 'NEW' | 'IN_REVIEW' | 'RESOLVED';
+
+/** Worker welfare grievance: anyone can raise one; it goes straight to Artelia HSSE. */
+export interface Grievance {
+  id: string;
+  refNo: string;
+  reporterId?: string; // empty when anonymous
+  reporterName: string;
+  reporterCompany?: string;
+  reporterPhone?: string;
+  anonymous: boolean;
+  category: string;
+  description: string;
+  place?: string;
+  stationId?: string;
+  photos: StoredDoc[];
+  status: GrievanceStatus;
+  response?: string;
+  respondedBy?: string;
+  respondedAt?: string;
+  createdAt: string;
+  timeline: TimelineEntry[];
+}
+
+/** Excavation worksheet (excavations of 1.5 m or deeper): filled by the Permit Holder, approved by the PM and Artelia HSSE. */
+export interface ExcavationWorksheet {
+  depthM: number;
+  required: boolean; // depth > 1.5 m
+  fields: Record<string, { value?: string; comment?: string }>;
+  drawing?: StoredDoc[];
+  submittedAt?: string;
+  pmApproval?: Signoff & { decision: 'APPROVED' | 'RETURNED' };
+  hsseApproval?: Signoff & { decision: 'APPROVED' | 'RETURNED' };
+  completionReview?: string;
+}
+
 /** Start Work Check (SWC) or Last Minute Risk Assessment (LMRA) filled in at the work site. */
 export interface WorkCheck {
   id: string;
@@ -437,6 +517,8 @@ export interface Application {
   siteCloseAck?: Signoff;
   /** Permit Issuer closes the permit out after the Permit Holder has closed it. */
   issuerCloseOut?: Signoff;
+  /** Excavation worksheet: mandatory for excavations deeper than 1.5 m (PM and Artelia HSSE approve). */
+  excavation?: ExcavationWorksheet;
 }
 
 /** A stored page or PDF (kept on the server in live mode and fetched when opened). */
@@ -536,6 +618,8 @@ export interface AppState {
   focalReports: FocalReport[]; // HSSE Focal monthly reports, inspections and audits
   orders: Order[]; // subscription and course purchases awaiting / with payment
   workChecks: WorkCheck[]; // Start Work Checks and Last Minute Risk Assessments
+  inspections: Inspection[];
+  grievances: Grievance[];
 }
 
 export interface Company {

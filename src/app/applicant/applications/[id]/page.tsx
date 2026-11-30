@@ -11,6 +11,7 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { RoleGuard } from '@/components/role-guard';
 import { PermitSignoffs, PtwDetailsView } from '@/components/permit-signoff';
+import { ExcavationWorksheetView } from '@/components/excavation-worksheet';
 import { useStore } from '@/lib/store';
 import { StatusStamp } from '@/components/status-stamp';
 import { generatePermitPdf } from '@/lib/permit-pdf';
@@ -190,6 +191,7 @@ export default function ApplicationStatusPage() {
 
         <div className="mt-6 space-y-6">
           <PtwDetailsView app={app} />
+          {app.excavation && <ExcavationWorksheetView a={app} canPm={false} canHsse={false} onDecide={() => undefined} />}
           {['APPROVED', 'CLOSED'].includes(app.status) && <PermitSignoffs app={app} as="HOLDER" />}
         </div>
 

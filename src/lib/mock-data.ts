@@ -1,4 +1,5 @@
-import { FocalReport, FuelStation, AppState, Course, Enrollment, HsseReport, JourneyPlan, LessonProgress, Payment } from './types';
+import { FocalReport, FuelStation, AppState, Course, Enrollment, HsseReport, JourneyPlan, LessonProgress, Payment, Inspection, Grievance } from './types';
+import { itemsOf } from './inspections';
 import coursesJson from './seed/courses.json';
 import coursesExtraJson from './seed/courses-extra.json';
 import shellSites from './seed/shell-sites.json';
@@ -91,6 +92,46 @@ export const seedState: AppState = {
   ],
 
   applications: [
+    {
+      id: 'app-exc-1',
+      applicationNumber: 'PER-2026-000131',
+      applicantId: 'u-applicant-1',
+      applicantName: 'Ahmed Al Rashdi',
+      applicantCompany: 'Gulf Mechanical LLC',
+      stationId: 'stn-proj-1',
+      permitTypeId: 'pt-employee',
+      status: 'SUBMITTED',
+      riskLevel: 'HIGH',
+      fieldValues: { department: 'Civil works', position: 'Site Engineer', start_date: daysAgo(-2) },
+      documents: [],
+      wcfDocument: { key: 'wcf', label: 'Work Clearance Form (WCF)', fileName: 'wcf_tank_pit.jpg' },
+      jhaDocument: { key: 'jha', label: 'Job Hazard Analysis (JHA/RA)', fileName: 'jha_excavation.pdf' },
+      videoRecorded: false,
+      callStatus: 'NOT_STARTED',
+      callScreenshots: [],
+      ptwForm: { workToBeDone: 'Excavation for new holding tank', validFrom: daysAgo(-2).slice(0, 10), validTo: daysAgo(-12).slice(0, 10), activities: ['Excavations ≥ 1.2 m'], startWorkChecks: ['EXCAVATION'], isolations: [], attachments: [], phoneFire: '9999', phonePolice: '9999', phoneAmbulance: '9999' },
+      excavation: {
+        depthM: 3, required: true, submittedAt: daysAgo(0.2),
+        fields: {
+          siteName: { value: 'New Station Build — Al Amerat / PRJ-AMR-001' }, siteAddress: { value: 'Al Amerat, Muscat' },
+          startDate: { value: daysAgo(-2).slice(0, 10) }, endDate: { value: daysAgo(-12).slice(0, 10) },
+          location: { value: 'As approved', comment: 'Drawing attached' }, purpose: { value: 'Holding tank' }, widthLength: { value: '5.0 m / 6.5 m' },
+          hazards: { value: 'Fall hazard, machinery, workers, underground utility' }, designer: { value: 'Design Group' }, designerCompetency: { value: 'Experienced and skilled' },
+          soil: { value: 'Type B' }, type: { value: 'Sloped sides / 15 degree' }, utilityDrawings: { value: 'Yes' }, visualCheck: { value: 'Yes' }, catScan: { value: 'Yes' },
+          methodStatement: { value: 'Yes', comment: 'Machinery excavation' }, machinery: { value: 'Yes' }, permitIssuer: { value: 'Mariam Al Farsi' },
+          entry: { value: 'No' }, supports: { value: 'Not required' },
+        },
+        pmApproval: { by: 'Rashid Al Siyabi', byId: 'u-pm-1', role: 'Project Manager', at: daysAgo(0.1), decision: 'APPROVED', note: 'Slope as per design; keep spoil 1 m back from the edge.' },
+      },
+      submittedAt: daysAgo(0.2),
+      createdAt: daysAgo(0.2),
+      updatedAt: daysAgo(0.1),
+      timeline: [
+        { id: 'tx1', label: 'Application submitted with excavation worksheet (3 m)', actor: 'Ahmed Al Rashdi', at: daysAgo(0.2) },
+        { id: 'tx2', label: 'Excavation worksheet approved by the Project Manager', actor: 'Rashid Al Siyabi', at: daysAgo(0.1) },
+      ],
+      comments: [],
+    },
     {
       id: 'app-1',
       applicationNumber: 'PER-2026-000124',
@@ -300,6 +341,8 @@ export const seedState: AppState = {
   focalReports: buildFocal(),
   orders: [],
   workChecks: [],
+  inspections: buildInspections(),
+  grievances: buildGrievances(),
   ptwCards: [
     {
       id: 'ptw-1', userId: 'u-applicant-1', kind: 'PH', cardNo: 'AO-PTW-26-014/PH', position: 'Site Manager', company: 'Gulf Mechanical LLC',
@@ -602,3 +645,53 @@ function buildFocal(): FocalReport[] {
 seedState.applications.forEach((a) => {
   a.applicantCompany ??= (DEMO_COMPANY as Record<string, string>)[a.applicantId];
 });
+
+function buildInspections(): Inspection[] {
+  const site = itemsOf('SITE');
+  const acc = itemsOf('ACCOMMODATION');
+  const okAll = (items: { key: string }[]) => Object.fromEntries(items.map((i) => [i.key, { v: 'OK' as const }]));
+  const t = (at: string, actor: string, label: string) => ({ id: `t-${label.length}-${at.slice(-6)}`, at, actor, label });
+  return [
+    {
+      id: 'ins-demo-1', refNo: 'SI-2026-0003', kind: 'SITE', inspectorId: 'u-pm-1', inspectorName: 'Rashid Al Siyabi', inspectorRole: 'ROM',
+      company: 'Al Noor Electrical Contracting', stationId: 'stn-proj-1', place: 'New Station Build — Al Amerat', projectManager: 'Rashid Al Siyabi', siteManager: 'Khalid Al Habsi',
+      date: daysAgo(2).slice(0, 10),
+      answers: {
+        ...okAll(site),
+        s10_6: { v: 'NOT_OK', comment: 'Barrier missing on the east side of the tank pit (about 4 m).' },
+        sww_3: { v: 'NOT_OK', comment: 'Water cooler at the rest shelter not working; workers bringing bottles from home.' },
+        s7_4: { v: 'NA', comment: 'No chemicals on site yet.' },
+      },
+      summary: 'Good housekeeping overall. Two findings raised with the site manager on the day.',
+      actions: [
+        { id: 'act-1', itemKey: 's10_6', text: 'Install rigid barrier around the full tank pit perimeter', priority: 'A', dueAt: daysAgo(2), owner: 'Khalid Al Habsi', done: true, doneBy: 'Khalid Al Habsi', doneAt: daysAgo(2), doneNote: 'Barrier fixed the same day before work continued.' },
+        { id: 'act-2', itemKey: 'sww_3', text: 'Repair or replace the drinking water cooler at the rest shelter', priority: 'B', dueAt: daysAgo(1), owner: 'Al Noor site supervisor', done: false },
+      ],
+      createdAt: daysAgo(2), timeline: [t(daysAgo(2), 'Rashid Al Siyabi', 'Site HSSE inspection submitted'), t(daysAgo(2), 'Khalid Al Habsi', 'Action closed: Install rigid barrier around the full tank pit perimeter')],
+    },
+    {
+      id: 'ins-demo-2', refNo: 'AA-2026-0001', kind: 'ACCOMMODATION', inspectorId: 'u-artelia-mgr', inspectorName: 'Omar Al Zadjali', inspectorRole: 'ARTELIA_MANAGER',
+      company: 'Gulf Mechanical LLC', place: 'Labour camp, Saham, North Al Batinah', date: daysAgo(6).slice(0, 10),
+      answers: { ...okAll(acc), a5h: { v: 'NOT_OK', comment: 'Upper bunks used for sleeping in two rooms.' }, a10e: { v: 'NA' } },
+      summary: 'Accommodation generally well kept. Kitchen-side bathroom to be closed off; routine disinfection around the kitchen.',
+      actions: [{ id: 'act-3', itemKey: 'a5h', text: 'Stop using upper bunks for sleeping; re-allocate rooms', dueAt: daysAgo(-1), owner: 'Gulf Mechanical camp boss', done: false }],
+      createdAt: daysAgo(6), timeline: [t(daysAgo(6), 'Omar Al Zadjali', 'Worker accommodation audit submitted')],
+    },
+  ];
+}
+
+function buildGrievances(): Grievance[] {
+  return [
+    {
+      id: 'grv-demo-1', refNo: 'WG-2026-0002', reporterId: 'u-trainee-1', reporterName: 'Hamed Al Siyabi', reporterCompany: 'Gulf Mechanical LLC', anonymous: false,
+      category: 'Heat stress and working conditions', description: 'No shade at the excavation area during the afternoon and we are not given breaks between 12 and 3.',
+      place: 'New Station Build — Al Amerat', stationId: 'stn-proj-1', photos: [], status: 'IN_REVIEW', createdAt: daysAgo(1),
+      timeline: [{ id: 't-g1', at: daysAgo(1), actor: 'Hamed Al Siyabi', label: 'Worker welfare grievance raised' }, { id: 't-g2', at: daysAgo(0.5), actor: 'Omar Al Zadjali', label: 'Under review: site visit booked with the contractor' }],
+    },
+    {
+      id: 'grv-demo-2', refNo: 'WG-2026-0001', reporterName: 'Anonymous', anonymous: true, category: 'Wages and payments',
+      description: 'Overtime for October has not been paid yet.', photos: [], status: 'NEW', createdAt: daysAgo(3),
+      timeline: [{ id: 't-g3', at: daysAgo(3), actor: 'Anonymous', label: 'Worker welfare grievance raised' }],
+    },
+  ];
+}
