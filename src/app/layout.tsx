@@ -5,6 +5,7 @@ import { StoreProvider } from '@/lib/store';
 import { ProctorProvider } from '@/components/proctor';
 import { LangRuntime } from '@/components/i18n';
 import { Analytics } from '@vercel/analytics/next';
+import Script from 'next/script';
 
 const display = Space_Grotesk({ subsets: ['latin'], variable: '--font-display', weight: ['500', '600', '700'] });
 const body = Inter({ subsets: ['latin'], variable: '--font-body', weight: ['400', '500', '600'] });
@@ -25,6 +26,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <LangRuntime />
         </StoreProvider>
         <Analytics />
+        {/* FCW Client Services marker: inert for visitors, only active inside the FCW client portal */}
+        <Script src="https://fcw-client-services.vercel.app/fcw-widget.js" strategy="afterInteractive" />
       </body>
     </html>
   );
