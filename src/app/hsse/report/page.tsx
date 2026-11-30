@@ -10,7 +10,7 @@ import { Confetti } from '@/components/interactive';
 import { osmEmbed } from '@/components/sos';
 import { useStore } from '@/lib/store';
 import { GeoPoint, HSSE_TYPE_LABEL, HsseReport, HsseType, Likelihood } from '@/lib/types';
-import { EVENT_TYPES, LIFE_SAVING_RULES, OBSERVATION_TYPES, RAM_STYLE, SITE_LOCATIONS, TYPE_HELP, ramLevel, suggestRam } from '@/lib/hsse';
+import { EVENT_TYPES, HAZARD_CATEGORIES, LIFE_SAVING_RULES, OBSERVATION_TYPES, RAM_STYLE, SITE_LOCATIONS, TYPE_HELP, ramLevel, suggestRam } from '@/lib/hsse';
 import { StationSelect } from '@/components/station-select';
 import {
   AlertOctagon,
@@ -103,6 +103,8 @@ export default function SosReportPage() {
   const [otherPlace, setOtherPlace] = useState('');
   const [occurredAt, setOccurredAt] = useState(nowLocal());
   const [lsr, setLsr] = useState('');
+  const [category, setCategory] = useState('');
+  const [otherCategory, setOtherCategory] = useState('');
   const [stopped, setStopped] = useState<'YES' | 'NO' | 'NA'>('YES');
   const [immediateAction, setImmediateAction] = useState('');
   const [photos, setPhotos] = useState<string[]>([]);
@@ -160,6 +162,7 @@ export default function SosReportPage() {
       likelihood: suggestion.likelihood,
       ramSuggested: suggestion,
       lifeSavingRule: lsr || undefined,
+      category: category === 'Others' ? (otherCategory.trim() ? `Others: ${otherCategory.trim()}` : 'Others') : category,
       immediateAction: [stopped === 'YES' ? 'Work stopped / area made safe.' : stopped === 'NO' ? 'Work not stopped.' : '', immediateAction.trim()].filter(Boolean).join(' '),
       photos,
     });
@@ -339,6 +342,16 @@ export default function SosReportPage() {
                 </div>
               )}
               <div className="sm:col-span-2">
+                <label className="label" htmlFor="cat">Hazard category <span className="text-rust-500">*</span></label>
+                <select id="cat" className="input" value={category} onChange={(e) => setCategory(e.target.value)}>
+                  <option value="">Choose a category…</option>
+                  {HAZARD_CATEGORIES.map((c, i) => <option key={c} value={c}>{i + 1}. {c}</option>)}
+                </select>
+                {category === 'Others' && (
+                  <input className="input mt-2" value={otherCategory} onChange={(e) => setOtherCategory(e.target.value)} placeholder="Describe the hazard category" />
+                )}
+              </div>
+              <div className="sm:col-span-2">
                 <label className="label" htmlFor="lsr">Related Life-Saving Rule (optional)</label>
                 <select id="lsr" className="input" value={lsr} onChange={(e) => setLsr(e.target.value)}>
                   <option value="">None / not sure</option>
@@ -390,7 +403,7 @@ export default function SosReportPage() {
 
           <div className="flex flex-wrap items-center justify-end gap-2">
             <Link href="/hsse" className="btn-secondary">Cancel</Link>
-            <button disabled={!title.trim() || !description.trim() || types.length === 0} className="inline-flex items-center gap-2 rounded-lg bg-rust-500 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-rust-600 disabled:opacity-50">
+            <button disabled={!title.trim() || !description.trim() || types.length === 0 || !category} className="inline-flex items-center gap-2 rounded-lg bg-rust-500 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-rust-600 disabled:opacity-50">
               <Send size={15} /> Submit SOS report
             </button>
           </div>

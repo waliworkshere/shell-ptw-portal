@@ -10,7 +10,7 @@ import type { Order, User } from '@/lib/types';
 export const PAYPAL_CLIENT_ID =
   process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID || 'BAAMZXKoLACeFE_mlRFAQNSKPVyT3St4gQ-CvaDofKG5f3v1Hib3aTeBANm1NvJpDTH5mt8lvNXvfmHgsE';
 
-/** One thing a Company Manager pays for on behalf of a staff member. */
+/** One thing a Contractor Manager pays for on behalf of a staff member. */
 export interface StaffItem {
   userId: string;
   userName: string;
@@ -36,7 +36,7 @@ const ERRORS: Record<string, string> = {
   NOT_YOUR_STAFF: 'One of the people in the basket is not registered under your company.',
   ALREADY_HAS_COURSE: 'Someone in the basket already has one of these courses. Remove it and try again.',
   DUPLICATE: 'The same item is in the basket twice.',
-  FORBIDDEN: 'Only the Company Manager can pay for staff.',
+  FORBIDDEN: 'Only the Contractor Manager can pay for staff.',
   ALREADY_SUBSCRIBED: 'Already subscribed. Renewal opens 30 days before the current subscription ends.',
 };
 
@@ -89,7 +89,7 @@ type Props =
 
 /**
  * PayPal / card checkout. A worker pays for their own subscription or course, or a
- * Company Manager pays for a basket of staff items (kind 'GROUP'). Unlocks automatically
+ * Contractor Manager pays for a basket of staff items (kind 'GROUP'). Unlocks automatically
  * once PayPal confirms. On the demo site the checkout is simulated.
  */
 export function PayPalCheckout(props: Props) {

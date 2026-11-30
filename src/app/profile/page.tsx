@@ -13,7 +13,7 @@ import { CompanySelect } from '@/components/company-select';
 import { CompetencyCard, MemberCerts } from '@/components/member-profile';
 import { ChangePasswordForm } from '@/components/password-form';
 import { useStore } from '@/lib/store';
-import { ROLE_LABEL } from '@/lib/types';
+import { ROLE_LABEL, roleLabelOf } from '@/lib/types';
 import { initials, maskCivilId } from '@/lib/roles';
 import { passportNo } from '@/lib/passport';
 import { fmtDate, fmtDateTime, SHOW_COURSE_PRICES } from '@/lib/training';
@@ -42,7 +42,7 @@ export default function ProfilePage() {
             )}
             <div className="flex-1">
               <h1 className="font-display text-2xl font-semibold">{u.fullName}</h1>
-              <p className="text-sm text-petrol-100">{ROLE_LABEL[u.role]} · {u.company ?? '—'}</p>
+              <p className="text-sm text-petrol-100">{roleLabelOf(u)} · {u.company ?? '—'}</p>
               <div className="mt-2 flex flex-wrap gap-2 text-xs">
                 <span className="app-number rounded-full bg-white/10 px-2.5 py-1">{passportNo(u)}</span>
                 {u.imported && <span className="inline-flex items-center gap-1 rounded-full bg-leaf-500 px-2.5 py-1 font-semibold"><History size={12} /> Imported {fmtDate(u.importedAt)}</span>}

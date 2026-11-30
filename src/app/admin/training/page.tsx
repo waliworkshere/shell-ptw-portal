@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { RoleGuard } from '@/components/role-guard';
 import { PageHeader, PriceTag, SourceBadge, StatCard } from '@/components/ui';
 import { useStore } from '@/lib/store';
-import { ROLE_LABEL, SOURCE_LABEL, SOURCE_ORDER } from '@/lib/types';
+import { ROLE_LABEL, SOURCE_LABEL, SOURCE_ORDER, roleLabelOf } from '@/lib/types';
 import { courseMinutes, courseProgress, fmtDate, fmtDateTime, isCertificateValid, pathCourses, qualification, SHOW_COURSE_PRICES } from '@/lib/training';
 import { ArrowDown, ArrowUp, Check, CloudDownload, Eye, Pencil, Plus, X } from 'lucide-react';
 
@@ -274,7 +274,7 @@ export default function AdminTrainingPage() {
                     <tr key={u.id}>
                       <td className="px-5 py-3">
                         <p className="font-medium text-ink">{u.fullName}</p>
-                        <p className="text-xs text-slate-400">{ROLE_LABEL[u.role]}{q.start && <> · started {fmtDate(q.start)}</>}</p>
+                        <p className="text-xs text-slate-400">{roleLabelOf(u)}{q.start && <> · started {fmtDate(q.start)}</>}</p>
                       </td>
                       {published.map((c) => {
                         const e = state.enrollments.find((x) => x.userId === u.id && x.courseId === c.id);

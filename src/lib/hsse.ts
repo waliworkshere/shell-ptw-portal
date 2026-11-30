@@ -47,6 +47,32 @@ export const RAM_STYLE: Record<RamLevel, { cell: string; chip: string; label: st
   HIGH: { cell: 'bg-rust-500', chip: 'bg-rust-50 text-rust-600 border-rust-500', label: 'High' },
 };
 
+/** Hazard categories for Near Miss / Potential Incident reports (client list, in their order). */
+export const HAZARD_CATEGORIES = [
+  'Improper Supervision',
+  'Slip, Trip & Fall',
+  'Sharp Objects',
+  'Cut / Burn',
+  'Unstable Structure / Collapse',
+  'Exposure (Electrical / Energized systems)',
+  'Falls from Height / Into',
+  'Fencing / Barrication',
+  'Fire',
+  'Hit and struck by moving vehicle',
+  'Falling objects',
+  'Housekeeping',
+  'Improper PPE',
+  'HPF / Ergonomics',
+  'Caught in / between',
+  'Chemicals',
+  'Spill / Leaks',
+  'Improper Storage',
+  'Toxic Vapours / Asphyxiation',
+  'Bad Weather',
+  'Biological Hazards',
+  'Others',
+];
+
 export const LIFE_SAVING_RULES = [
   'Bypassing safety controls',
   'Confined space',

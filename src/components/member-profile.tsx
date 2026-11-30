@@ -5,7 +5,7 @@ import { hasSafetyPassport, subscriptionActive } from '@/lib/access';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useStore } from '@/lib/store';
-import { CompetencyRole, Role, ROLE_LABEL, User } from '@/lib/types';
+import { CompetencyRole, Role, ROLE_LABEL, User, ROLE_ORDER, SITE_MANAGER_LABEL, SiteManagerType } from '@/lib/types';
 import { COMPETENCY_GROUPS, competencySummary, effectiveRole } from '@/lib/competency';
 import { PTW_KIND_LABEL, ptwCardStatus } from '@/lib/ptw-cards';
 import { fmtDate } from '@/lib/training';
@@ -147,9 +147,18 @@ export function UserDetail({ user }: { user: User }) {
         <div>
           <label className="label" htmlFor="ud-role">Access role</label>
           <select id="ud-role" className="input" value={user.role} onChange={(e) => { updateUser(user.id, { role: e.target.value as Role }); addAuditLog('USER_ROLE_CHANGED', `${user.fullName} → ${ROLE_LABEL[e.target.value as Role]}`); }}>
-            {(Object.keys(ROLE_LABEL) as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
+            {ROLE_ORDER.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
           </select>
         </div>
+        {user.role === 'ROM' && (
+          <div>
+            <label className="label" htmlFor="ud-romtype">PM or ROM</label>
+            <select id="ud-romtype" className="input" value={user.romType ?? 'ROM'} onChange={(e) => { updateUser(user.id, { romType: e.target.value as SiteManagerType }); addAuditLog('USER_ROLE_CHANGED', `${user.fullName} → ${SITE_MANAGER_LABEL[e.target.value as SiteManagerType]}`); }}>
+              {(Object.keys(SITE_MANAGER_LABEL) as SiteManagerType[]).map((k) => <option key={k} value={k}>{SITE_MANAGER_LABEL[k]}</option>)}
+            </select>
+            <p className="mt-1 text-[11px] text-slate-400">{(user.romType ?? 'ROM') === 'PM' ? 'Project sites are created on Sites & PM / ROMs and assigned to this PM.' : 'Sites come from the Shell site lists (ROM list import).'}</p>
+          </div>
+        )}
         <div className="sm:col-span-2 flex flex-wrap items-center gap-3 rounded-xl border border-petrol-100 px-3 py-2.5">
           <label className="flex items-center gap-2 text-sm text-ink">
             <input type="checkbox" className="accent-petrol-500" checked={!!user.countryLead} onChange={(e) => { updateUser(user.id, { countryLead: e.target.checked || undefined }); addAuditLog('COUNTRY_LEAD', `${user.fullName} ${e.target.checked ? 'set as' : 'removed as'} Country Lead`); }} />
@@ -159,7 +168,7 @@ export function UserDetail({ user }: { user: User }) {
         </div>
         {user.role === 'ROM' && (
           <div className="sm:col-span-2">
-            <p className="label">Stations this ROM manages</p>
+            <p className="label">Sites this {user.romType === 'PM' ? 'PM' : 'ROM'} manages</p>
             <div className="mb-2 max-w-md">
               <StationSelect value="" onChange={(id) => id && !user.stationIds?.includes(id) && updateUser(user.id, { stationIds: [...(user.stationIds ?? []), id] })}
                 stations={state.stations.filter((st) => !user.stationIds?.includes(st.id))} before={<option value="">Add a site…</option>} />
@@ -174,7 +183,7 @@ export function UserDetail({ user }: { user: User }) {
               ))}
               {!user.stationIds?.length && <span className="text-xs text-slate-400">No sites yet</span>}
             </div>
-            <p className="mt-1 text-[11px] text-slate-400">Or manage all ROMs at once with the ROM list import on Fuel stations &amp; ROMs.</p>
+            <p className="mt-1 text-[11px] text-slate-400">{user.romType === 'PM' ? 'Create new project sites for this PM on Sites & PM / ROMs (Add one site).' : 'Or manage all ROMs at once with the ROM list import on Sites & PM / ROMs.'}</p>
           </div>
         )}
         <div>

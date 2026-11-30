@@ -8,7 +8,7 @@ import { osmEmbed } from '@/components/sos';
 import { useStore } from '@/lib/store';
 import { myStationIds } from '@/lib/access';
 import { HSSE_TYPE_LABEL, HSSE_TYPE_SHORT, HsseStatus, HsseType, ROLE_LABEL } from '@/lib/types';
-import { RAM_STYLE, ramLevel } from '@/lib/hsse';
+import { RAM_STYLE, ramLevel, HAZARD_CATEGORIES } from '@/lib/hsse';
 import { activeFocalCo, focalSees } from '@/lib/hsse';
 import { fmtDate, fmtDateTime } from '@/lib/training';
 import { AlertOctagon, CheckCircle2, Clock, FolderOpen, Megaphone, Phone, Plus, Search, Siren, ShieldCheck } from 'lucide-react';
@@ -29,6 +29,7 @@ function ago(iso: string) {
 export default function HssePage() {
   const { state, currentUser, acknowledgeSos, resolveSos } = useStore();
   const [type, setType] = useState<HsseType | 'ALL'>('ALL');
+  const [cat, setCat] = useState('ALL');
   const [status, setStatus] = useState<HsseStatus | 'ALL'>('ALL');
   const [q, setQ] = useState('');
   const role = currentUser?.role;
@@ -49,7 +50,8 @@ export default function HssePage() {
   const activeSos = sos.filter((a) => a.status !== 'RESOLVED');
   const list = scoped
     .filter((r) => (type === 'ALL' || (r.types ?? [r.type]).includes(type)) && (status === 'ALL' || r.status === status))
-    .filter((r) => !q || `${r.refNo} ${r.title} ${r.description}`.toLowerCase().includes(q.toLowerCase()))
+    .filter((r) => cat === 'ALL' || (cat === 'Others' ? (r.category ?? '').startsWith('Others') : r.category === cat))
+    .filter((r) => !q || `${r.refNo} ${r.title} ${r.description} ${r.category ?? ''}`.toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
   return (
@@ -122,6 +124,24 @@ export default function HssePage() {
                 />
               </div>
             </div>
+            {scoped.some((r) => r.category) && (
+              <div className="card lg:col-span-2 lg:order-last">
+                <h2 className="font-display text-sm font-semibold text-ink">Reports by hazard category</h2>
+                <ul className="mt-3 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
+                  {HAZARD_CATEGORIES.map((c) => ({ c, n: scoped.filter((r) => (c === 'Others' ? (r.category ?? '').startsWith('Others') : r.category === c)).length }))
+                    .filter((x) => x.n > 0)
+                    .sort((a, b) => b.n - a.n)
+                    .map(({ c, n }, _i, all) => (
+                      <li key={c}>
+                        <button onClick={() => setCat(c)} className="w-full text-left">
+                          <span className="flex justify-between text-xs"><span className="text-slate-600">{c}</span><span className="app-number font-semibold text-ink">{n}</span></span>
+                          <span className="mt-0.5 block h-1.5 rounded-full bg-petrol-50"><span className="block h-1.5 rounded-full bg-petrol-500" style={{ width: `${(n / all[0].n) * 100}%` }} /></span>
+                        </button>
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            )}
             <div className="card">
               <h2 className="font-display text-sm font-semibold text-ink">Reports per week</h2>
               <p className="text-xs text-slate-400">Last 8 weeks</p>
@@ -144,6 +164,10 @@ export default function HssePage() {
                 </button>
               ))}
             </div>
+            <select className="input w-auto max-w-[14rem]" value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Hazard category">
+              <option value="ALL">Any category</option>
+              {HAZARD_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
             <select className="input w-auto" value={status} onChange={(e) => setStatus(e.target.value as HsseStatus | 'ALL')} aria-label="Status">
               <option value="ALL">Any status</option>
               <option value="OPEN">Open</option>

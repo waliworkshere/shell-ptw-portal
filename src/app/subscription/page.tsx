@@ -3,20 +3,20 @@
 import Link from 'next/link';
 import { RoleGuard } from '@/components/role-guard';
 import { useStore } from '@/lib/store';
-import { SUBSCRIPTION_PRICE_USD, pendingOrder, subscriptionActive, usd, RENEWAL_WINDOW_DAYS, renewalOpensOn } from '@/lib/access';
+import { SUBSCRIPTION_PRICE_USD, subscriptionActive, usd, RENEWAL_WINDOW_DAYS, renewalOpensOn } from '@/lib/access';
 import { PayPalCheckout } from '@/components/paypal-checkout';
-import { CheckCircle2, Clock, Gauge, GraduationCap, ShieldAlert, Wallet, XCircle } from 'lucide-react';
+import { PaymentHistory } from '@/components/payment-history';
+import { CheckCircle2, Gauge, GraduationCap, ShieldAlert, Wallet, XCircle } from 'lucide-react';
 
 const FREE = ['SOS reporting (See it · Own it · Stop it) and emergency alerts', 'Last Minute Risk Assessment', 'Browse all trainings and buy the ones you need', 'Free courses, your Safety Passport and certificates'];
 const PAID = ['Everything in the free plan', 'Request Permits to Work (with video verification)', 'Plan journeys (Journey Management Plans)', 'Start Work Checks linked to your permits'];
 
 export default function SubscriptionPage() {
-  const { state, currentUser, requestOrder, cancelOrder } = useStore();
+  const { currentUser } = useStore();
   if (!currentUser) return <RoleGuard role={['APPLICANT', 'TRAINEE']}>{null}</RoleGuard>;
   const active = subscriptionActive(currentUser);
   const opens = renewalOpensOn(currentUser);
   const sub = currentUser.subscription;
-  const pending = pendingOrder(state, currentUser.id, 'SUBSCRIPTION');
 
   return (
     <RoleGuard role={['APPLICANT', 'TRAINEE']}>
@@ -56,16 +56,12 @@ export default function SubscriptionPage() {
               ) : (
                 <PayPalCheckout kind="SUBSCRIPTION" />
               )}
-              {pending && (
-                <p className="flex items-start gap-2 rounded-xl bg-sand-50 p-3 text-xs text-sand-800">
-                  <Clock size={14} className="mt-0.5 shrink-0" /> <span>You have an earlier payment request ({usd(pending.amountUsd)}). Pay above to switch your subscription on now. <button onClick={() => cancelOrder(pending.id)} className="font-medium text-rust-600 hover:underline">Cancel request</button></span>
-                </p>
-              )}
-              <p className="text-[11px] text-slate-400">{active ? 'Renewing adds one year after your current end date.' : 'Your subscription starts as soon as PayPal confirms the payment and runs for one year.'} Your Company Manager can also pay for you from their account.</p>
+              <p className="text-[11px] text-slate-400">{active ? 'Renewing adds one year after your current end date.' : 'Your subscription starts as soon as PayPal confirms the payment and runs for one year.'} Your Contractor Manager can also pay for you from their account.</p>
             </div>
           </div>
         </div>
 
+        <div className="mt-6"><PaymentHistory /></div>
       </div>
     </RoleGuard>
   );

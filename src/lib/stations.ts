@@ -4,6 +4,7 @@ export const SITE_TYPE_LABEL: Record<string, string> = {
   B2C: 'Service station (B2C)',
   DODO: 'Dealer-owned (DODO)',
   B2B: 'B2B customer site',
+  PROJECT: 'Project site (PM)',
 };
 
 /** Regions in the order Shell uses in the site lists. */
@@ -35,5 +36,7 @@ export function groupStations(list: FuelStation[]): { label: string; items: Fuel
   if (dodo.length) groups.push({ label: 'Dealer-owned sites (DODO)', items: dodo });
   const b2b = list.filter((s) => s.siteType === 'B2B').sort(byName);
   if (b2b.length) groups.push({ label: 'B2B customer sites', items: b2b });
+  const project = list.filter((s) => s.siteType === 'PROJECT').sort(byName);
+  if (project.length) groups.push({ label: 'Project sites (PM)', items: project });
   return groups;
 }

@@ -8,13 +8,13 @@ import { useStore } from '@/lib/store';
 import { IMPORT_SAMPLE } from '@/lib/mock-data';
 import { UserDetail } from '@/components/member-profile';
 import { ParsedRegister, parseMemberRegister } from '@/lib/member-import';
-import { Role, ROLE_LABEL, User } from '@/lib/types';
+import { Role, ROLE_LABEL, ROLE_ORDER, ROLE_TIER, SITE_MANAGER_LABEL, SiteManagerType, User, roleLabelOf } from '@/lib/types';
 import { initials, maskCivilId } from '@/lib/roles';
 import { fmtDate } from '@/lib/training';
 import { CheckCircle2, FileSpreadsheet, History, Loader2, Plus, ScanFace, Search, Upload, X } from 'lucide-react';
 import { StationSelect } from '@/components/station-select';
 
-const ROLE_OPTIONS: Role[] = ['ADMIN', 'ARTELIA_MANAGER', 'COMPANY_MANAGER', 'APPROVER', 'STATION', 'ROM', 'APPLICANT', 'TRAINEE'];
+const ROLE_OPTIONS: Role[] = ROLE_ORDER;
 
 export default function AdminUsersPage() {
   const { state, addUser, importWorkers, mode, importMembers } = useStore();
@@ -57,6 +57,7 @@ export default function AdminUsersPage() {
   const [showForm, setShowForm] = useState(false);
   const [f, setF] = useState({ fullName: '', email: '', civilId: '', civilIdExpiry: '', company: '' });
   const [role, setRole] = useState<Role>('APPLICANT');
+  const [romType, setRomType] = useState<SiteManagerType>('ROM');
   const [stationId, setStationId] = useState(state.stations.find((s) => s.status !== 'INACTIVE')?.id ?? '');
   const [q, setQ] = useState('');
   const [roleFilter, setRoleFilter] = useState<Role | 'ALL'>('ALL');
@@ -68,7 +69,7 @@ export default function AdminUsersPage() {
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!f.fullName.trim() || !f.email.trim()) return;
-    addUser({ fullName: f.fullName, email: f.email, role, stationId: role === 'STATION' ? stationId : undefined, stationIds: role === 'ROM' ? [stationId] : undefined, civilId: f.civilId || undefined, civilIdExpiry: f.civilIdExpiry || undefined, company: f.company || undefined });
+    addUser({ fullName: f.fullName, email: f.email, role, stationId: role === 'STATION' ? stationId : undefined, stationIds: role === 'ROM' ? (romType === 'PM' ? [] : [stationId]) : undefined, romType: role === 'ROM' ? romType : undefined, civilId: f.civilId || undefined, civilIdExpiry: f.civilIdExpiry || undefined, company: f.company || undefined });
     setF({ fullName: '', email: '', civilId: '', civilIdExpiry: '', company: '' });
     setRole('APPLICANT');
     setShowForm(false);
@@ -78,7 +79,8 @@ export default function AdminUsersPage() {
     () =>
       state.users
         .filter((u) => roleFilter === 'ALL' || u.role === roleFilter)
-        .filter((u) => !q || `${u.fullName} ${u.email} ${u.civilId} ${u.company}`.toLowerCase().includes(q.toLowerCase())),
+        .filter((u) => !q || `${u.fullName} ${u.email} ${u.civilId} ${u.company} ${roleLabelOf(u)}`.toLowerCase().includes(q.toLowerCase()))
+        .sort((a, b) => ROLE_TIER[a.role] - ROLE_TIER[b.role] || a.fullName.localeCompare(b.fullName)),
     [state.users, roleFilter, q],
   );
   const already = (cid: string) => state.users.some((u) => u.civilId === cid);
@@ -110,7 +112,15 @@ export default function AdminUsersPage() {
                 {ROLE_OPTIONS.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
               </select>
             </div>
-            {(role === 'STATION' || role === 'ROM') && (
+            {role === 'ROM' && (
+              <div>
+                <label className="label">PM or ROM</label>
+                <select className="input" value={romType} onChange={(e) => setRomType(e.target.value as SiteManagerType)}>
+                  {(Object.keys(SITE_MANAGER_LABEL) as SiteManagerType[]).map((k) => <option key={k} value={k}>{SITE_MANAGER_LABEL[k]}</option>)}
+                </select>
+              </div>
+            )}
+            {(role === 'STATION' || (role === 'ROM' && romType === 'ROM')) && (
               <div>
                 <label className="label">{role === 'ROM' ? 'First station (add more on the person)' : 'Station'}</label>
                 <StationSelect value={stationId} onChange={setStationId} />
@@ -119,6 +129,29 @@ export default function AdminUsersPage() {
             <div className="flex items-end sm:col-span-3"><button type="submit" className="btn-primary">Add user</button><span className="ml-3 text-xs text-slate-400">{live ? 'Then open the person and use “Set a temporary password” so they can sign in.' : 'Default password Shell@2026 — the user is asked to change it on first sign-in.'}</span></div>
           </form>
         )}
+
+        <div className="card mt-6">
+          <h2 className="font-display text-sm font-semibold text-ink">Role hierarchy</h2>
+          <p className="text-xs text-slate-500">Top to bottom. Tap a level to see its people.</p>
+          <ol className="mt-3 space-y-1.5">
+            {[
+              { roles: ['ADMIN'] as Role[], label: 'Administrator' },
+              { roles: ['ARTELIA_MANAGER'] as Role[], label: 'HSSE & Artelia Manager' },
+              { roles: ['ROM'] as Role[], label: 'PM / ROM', sub: () => { const r = state.users.filter((u) => u.role === 'ROM'); const pm = r.filter((u) => u.romType === 'PM').length; return `${pm} PM · ${r.length - pm} ROM`; } },
+              { roles: ['COMPANY_MANAGER'] as Role[], label: 'Contractor Managers' },
+              { roles: ['APPROVER', 'STATION'] as Role[], label: 'Permit Issuers', sub: () => `${state.users.filter((u) => u.role === 'STATION').length} fuel station accounts` },
+              { roles: ['APPLICANT'] as Role[], label: 'Permit Holders' },
+              { roles: ['TRAINEE'] as Role[], label: 'Trainees' },
+            ].map((t, i) => (
+              <li key={t.label} style={{ marginLeft: `${i * 14}px` }}>
+                <button onClick={() => setRoleFilter(t.roles[0])} className={`flex w-full items-center justify-between rounded-lg border px-3 py-1.5 text-left text-sm transition ${t.roles.includes(roleFilter as Role) ? 'border-petrol-500 bg-petrol-50' : 'border-petrol-100 hover:bg-petrol-50'}`}>
+                  <span><span className="mr-2 text-xs text-slate-400">{i + 1}</span><b className="text-ink">{t.label}</b>{t.sub && <span className="ml-2 text-xs text-slate-500">{t.sub()}</span>}</span>
+                  <span className="app-number text-xs font-semibold text-slate-500">{state.users.filter((u) => t.roles.includes(u.role)).length}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </div>
 
         <div className="card mt-6 p-0">
           <div className="flex flex-wrap items-center gap-2 border-b border-petrol-100 p-4">
@@ -167,7 +200,7 @@ export default function AdminUsersPage() {
                       </td>
                       <td data-label="Username" className="app-number px-5 py-3 text-xs text-slate-500">{u.username}</td>
                       <td data-label="Civil ID" className="app-number px-5 py-3 text-xs text-slate-500">{maskCivilId(u.civilId)}</td>
-                      <td data-label="Role" className="px-5 py-3"><span className="rounded bg-petrol-50 px-2 py-0.5 text-xs font-medium text-petrol-600">{ROLE_LABEL[u.role]}</span></td>
+                      <td data-label="Role" className="px-5 py-3"><span className="rounded bg-petrol-50 px-2 py-0.5 text-xs font-medium text-petrol-600">{roleLabelOf(u)}</span></td>
                       <td data-label="Company / station" className="px-5 py-3 text-slate-500">{u.stationId ? state.stations.find((s) => s.id === u.stationId)?.name : u.company ?? '—'}</td>
                       <td data-label="Certificates" className="app-number px-5 py-3">{certs || '—'}</td>
                     </tr>
@@ -183,7 +216,7 @@ export default function AdminUsersPage() {
           )}
         </div>
 
-        <Modal open={!!detail} onClose={() => setDetail(null)} wide title={detail ? <span>{detail.fullName} <span className="text-sm font-normal text-slate-400">· {ROLE_LABEL[detail.role]}</span></span> : undefined}>
+        <Modal open={!!detail} onClose={() => setDetail(null)} wide title={detail ? <span>{detail.fullName} <span className="text-sm font-normal text-slate-400">· {roleLabelOf(detail)}</span></span> : undefined}>
           {detail && <UserDetail user={state.users.find((u) => u.id === detail.id) ?? detail} />}
         </Modal>
 

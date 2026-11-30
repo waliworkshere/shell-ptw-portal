@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, GraduationCap, Loader2, Search, ShoppingBasket, Users, Wallet, X } from 'lucide-react';
 import { RoleGuard } from '@/components/role-guard';
 import { PayPalCheckout, StaffItem } from '@/components/paypal-checkout';
+import { PaymentHistory } from '@/components/payment-history';
 import { useStore } from '@/lib/store';
 import { getToken, rpc } from '@/lib/live';
 import { RENEWAL_WINDOW_DAYS, SUBSCRIPTION_PRICE_USD, coursePriceUsd, usd } from '@/lib/access';
@@ -29,7 +30,7 @@ const tooEarly = (s: { subscriptionExpires?: string | null }) => {
   return d.toISOString().slice(0, 10) > today();
 };
 
-/** Company Manager pays for their own staff's courses and annual subscriptions in one PayPal checkout. */
+/** Contractor Manager pays for their own staff's courses and annual subscriptions in one PayPal checkout. */
 export default function CompanyPayPage() {
   const { state, currentUser, mode } = useStore();
   const [rows, setRows] = useState<StaffRow[] | null>(null);
@@ -231,6 +232,7 @@ export default function CompanyPayPage() {
             </div>
           </div>
         </div>
+        <div className="mt-6"><PaymentHistory /></div>
       </div>
     </RoleGuard>
   );

@@ -91,6 +91,7 @@ export default function HsseDetailPage() {
                   <p className="mt-1 text-ink">{r.immediateAction}</p>
                 </div>
               )}
+              {r.category && <p className="mt-4 mr-2 inline-flex items-center gap-1.5 rounded-full bg-petrol-50 px-3 py-1 text-xs font-semibold text-petrol-600">Category: {r.category}</p>}
               {r.lifeSavingRule && <p className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-rust-50 px-3 py-1 text-xs font-semibold text-rust-600"><ShieldAlert size={13} /> Life-Saving Rule: {r.lifeSavingRule}</p>}
               {r.photos.length > 0 && (
                 <div className="mt-4 flex flex-wrap gap-3">

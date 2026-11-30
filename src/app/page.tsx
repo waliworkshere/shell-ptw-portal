@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useStore } from '@/lib/store';
-import { ROLE_LABEL, Role, User } from '@/lib/types';
+import { ROLE_LABEL, ROLE_ORDER, Role, User, roleLabelOf } from '@/lib/types';
 import { ROLE_HOME, initials } from '@/lib/roles';
 import { ArteliaLogo, PrototypeRibbon, ShellLogo, Wordmark } from '@/components/brand';
 import { LangToggle } from '@/components/i18n';
@@ -42,7 +42,6 @@ const ROLE_ICON: Record<Role, React.ElementType> = {
   TRAINEE: GraduationCap,
 };
 
-const ROLE_ORDER: Role[] = ['APPLICANT', 'TRAINEE', 'COMPANY_MANAGER', 'APPROVER', 'ARTELIA_MANAGER', 'STATION', 'ROM', 'ADMIN'];
 
 export default function LoginPage() {
   const { state, ready, currentUser, signIn, signInWithCivilId, mode, liveSignIn, liveActivate, switchMode } = useStore();
@@ -336,7 +335,7 @@ export default function LoginPage() {
                             )}
                           </span>
                           <span className="flex items-center gap-1 text-[11px] text-slate-500">
-                            <Icon size={11} /> {ROLE_LABEL[u.role]}
+                            <Icon size={11} /> {roleLabelOf(u)}
                             <span className="text-slate-300">·</span>
                             <span className="app-number">{tab === 'password' ? u.username : u.civilId}</span>
                           </span>

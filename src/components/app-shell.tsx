@@ -13,7 +13,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useStore } from '@/lib/store';
-import { Role, ROLE_LABEL } from '@/lib/types';
+import { Role, ROLE_LABEL, roleLabelOf } from '@/lib/types';
 import { initials } from '@/lib/roles';
 import { BrandLockup, PrototypeRibbon, Wordmark } from './brand';
 import { SosButton } from './sos';
@@ -92,7 +92,7 @@ const NAV: Record<Role, NavGroup[]> = {
         { href: '/admin/dashboard', label: 'Overview', icon: LayoutDashboard },
         { href: '/admin/users', label: 'Users & imports', icon: Users },
         { href: '/admin/companies', label: 'Companies & ranking', icon: Trophy },
-        { href: '/admin/stations', label: 'Stations & ROMs', icon: Fuel },
+        { href: '/admin/stations', label: 'Sites & PM / ROMs', icon: Fuel },
         { href: '/admin/permit-types', label: 'Permit types', icon: FileStack },
       ],
     },
@@ -126,7 +126,7 @@ const NAV: Record<Role, NavGroup[]> = {
     { items: [{ href: '/profile', label: 'My profile', icon: UserCircle }] },
   ],
   STATION: [{ items: [{ href: '/station/dashboard', label: 'Station overview', icon: Building2 }, { href: '/site-log', label: 'Site safety logbook', icon: BookOpenCheck }, { href: '/checklists', label: 'Pre-job checklists', icon: ClipboardCheck }] }, HSSE, { items: [{ href: '/profile', label: 'My profile', icon: UserCircle }] }],
-  ROM: [{ items: [{ href: '/station/dashboard', label: 'My stations', icon: Building2 }, { href: '/swc', label: 'Start Work Checks', icon: ListChecks }, { href: '/site-log', label: 'Site safety logbook', icon: BookOpenCheck }, { href: '/checklists', label: 'Pre-job checklists', icon: ClipboardCheck }, { href: '/equipment', label: 'Equipment certificates', icon: Wrench }] }, STAFF_TRAINING, HSSE, { items: [{ href: '/profile', label: 'My profile', icon: UserCircle }] }],
+  ROM: [{ items: [{ href: '/station/dashboard', label: 'My sites', icon: Building2 }, { href: '/swc', label: 'Start Work Checks', icon: ListChecks }, { href: '/site-log', label: 'Site safety logbook', icon: BookOpenCheck }, { href: '/checklists', label: 'Pre-job checklists', icon: ClipboardCheck }, { href: '/equipment', label: 'Equipment certificates', icon: Wrench }] }, STAFF_TRAINING, HSSE, { items: [{ href: '/profile', label: 'My profile', icon: UserCircle }] }],
   APPLICANT: [
     {
       items: [
@@ -377,7 +377,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </button>
                 {helpOpen && (
                   <div className="absolute end-0 top-11 w-80 rounded-2xl border border-petrol-100 bg-white p-4 shadow-xl animate-pop">
-                    <p className="flex items-center gap-1.5 text-sm font-semibold text-ink"><Lightbulb size={15} className="text-sand-600" /> Tips for {ROLE_LABEL[currentUser.role]}s</p>
+                    <p className="flex items-center gap-1.5 text-sm font-semibold text-ink"><Lightbulb size={15} className="text-sand-600" /> Tips for {roleLabelOf(currentUser)}s</p>
                     <ul className="mt-3 space-y-2">
                       {TIPS[currentUser.role].map((t) => (
                         <li key={t} className="flex gap-2 text-[13px] leading-snug text-slate-600"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-sand-500" />{t}</li>
@@ -423,7 +423,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 )}
                 <span className="hidden text-start sm:block">
                   <span className="block text-[13px] font-medium leading-tight text-ink">{currentUser.fullName}</span>
-                  <span className="block text-[11px] leading-tight text-slate-400">{station ? station.name : ROLE_LABEL[currentUser.role]}</span>
+                  <span className="block text-[11px] leading-tight text-slate-400">{station ? station.name : roleLabelOf(currentUser)}</span>
                 </span>
               </Link>
             </div>

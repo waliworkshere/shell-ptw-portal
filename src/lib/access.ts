@@ -7,7 +7,7 @@ import { evidenceFor } from './competency';
  * Tier 1 – Administrator (and "User X", also an Administrator): full authorisation.
  * Tier 2 – Artelia Manager: reviews and approves every permit, including High risk,
  *          and sees everything the tiers below see.
- * Tier 3 – Company Manager & HSSE (and appointed company HSSE Focals): review and
+ * Tier 3 – Contractor Manager (and appointed company HSSE Focals): review and
  *          approve Low and Medium risk permits raised by their own company.
  * Permit Issuers and Fuel Station users keep their existing roles.
  * Tier 4 – Permit Holders and site workers.
@@ -29,7 +29,7 @@ export const ROLE_TIER: Record<Role, string> = {
   TRAINEE: 'Tier 4 · Site worker',
 };
 
-/** Company whose low / medium risk permits this person may approve (Company Manager or appointed HSSE Focal). */
+/** Company whose low / medium risk permits this person may approve (Contractor Manager or appointed HSSE Focal). */
 export function approverCompany(u?: User | null): string | undefined {
   if (!u) return undefined;
   if (u.role === 'COMPANY_MANAGER' && u.company) return u.company;
@@ -52,9 +52,9 @@ export function canReviewPermit(u: User | null | undefined, a: Pick<Application,
 
 /** Who may approve a permit at each risk level (shown to reviewers). */
 export const APPROVAL_RULE: Record<RiskLevel, string> = {
-  LOW: 'Company Manager / HSSE Focal of the company, Permit Issuer, Artelia Manager or Administrator',
-  MEDIUM: 'Company Manager / HSSE Focal of the company, Permit Issuer, Artelia Manager or Administrator',
-  HIGH: 'Permit Issuer, Artelia Manager or Administrator only',
+  LOW: 'Contractor Manager / HSSE Focal of the company, Permit Issuer, HSSE & Artelia Manager or Administrator',
+  MEDIUM: 'Contractor Manager / HSSE Focal of the company, Permit Issuer, HSSE & Artelia Manager or Administrator',
+  HIGH: 'Permit Issuer, HSSE & Artelia Manager or Administrator only',
 };
 
 export function reviewablePermits(state: Pick<AppState, 'applications'>, u?: User | null) {
@@ -138,3 +138,6 @@ export function myStationIds(u?: User | null): string[] {
   if (u.role === 'STATION' && u.stationId) return [u.stationId];
   return [];
 }
+
+/** Receipt number shown on in-app and emailed receipts. */
+export const receiptNo = (o: { id: string }) => `GS-${o.id.slice(-8).toUpperCase()}`;

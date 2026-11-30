@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { useStore } from '@/lib/store';
-import { Role, ROLE_LABEL } from '@/lib/types';
+import { Role, ROLE_LABEL, roleLabelOf } from '@/lib/types';
 import { greeting } from '@/lib/roles';
 import { ArteliaLogo, ShellLogo } from './brand';
 import { ArrowLeft, ArrowRight, Award, History, Lightbulb, Sparkles, X } from 'lucide-react';
@@ -101,7 +101,7 @@ export const TIPS: Record<Role, string[]> = {
     'Report damaged equipment as an Unsafe Condition so it is tracked to closure.',
   ],
   ARTELIA_MANAGER: [
-    'You can approve High risk permits; Company Managers can only approve Low and Medium risk permits for their own company.',
+    'You can approve High risk permits; Contractor Managers can only approve Low and Medium risk permits for their own company.',
     'High risk permits are valid for 7 consecutive calendar days and must be closed by the Permit Holder when the work is done.',
     'Calls can be made straight away from 8:00 to 17:00, Sunday to Thursday; outside those hours, schedule the call.',
   ],
@@ -158,7 +158,7 @@ export function Tour() {
             </div>
             <p className="mt-5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-sand-400"><Sparkles size={13} /> <span>Welcome to Gemsafety</span></p>
             <h2 className="mt-1 font-display text-2xl font-semibold">{`${greeting()}, ${currentUser.fullName.split(' ')[0]}`}</h2>
-            <p className="mt-1 text-sm text-petrol-100">{`You're signed in as ${ROLE_LABEL[currentUser.role]}. Let us show you around — it takes 30 seconds.`}</p>
+            <p className="mt-1 text-sm text-petrol-100">{`You're signed in as ${roleLabelOf(currentUser)}. Let us show you around — it takes 30 seconds.`}</p>
           </div>
           <div className="space-y-3 px-6 py-5">
             {currentUser.imported && (

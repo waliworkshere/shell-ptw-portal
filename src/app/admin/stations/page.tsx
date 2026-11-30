@@ -14,6 +14,8 @@ export default function AdminStationsPage() {
   const [code, setCode] = useState('');
   const [location, setLocation] = useState('');
   const [region, setRegion] = useState('');
+  const [siteType, setSiteType] = useState<'PROJECT' | 'B2C' | 'DODO' | 'B2B'>('PROJECT');
+  const [managerId, setManagerId] = useState('');
   const [q, setQ] = useState('');
   const [type, setType] = useState('ALL');
   const [reg, setReg] = useState('ALL');
@@ -42,8 +44,9 @@ export default function AdminStationsPage() {
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim() || !code.trim()) return;
-    addStation({ name, code: code.toUpperCase(), location, region: region || undefined, status: 'ACTIVE' });
+    addStation({ name, code: code.toUpperCase(), location, region: region || undefined, status: 'ACTIVE', siteType, source: siteType === 'PROJECT' ? 'Project site' : undefined }, managerId || undefined);
     setName('');
+    setManagerId('');
     setCode('');
     setLocation('');
     setRegion('');
@@ -76,7 +79,7 @@ export default function AdminStationsPage() {
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-10">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <h1 className="font-display text-xl font-semibold text-ink">Fuel stations &amp; ROMs</h1>
+            <h1 className="font-display text-xl font-semibold text-ink">Sites &amp; PM / ROMs</h1>
             <p className="mt-1 text-sm text-slate-500">Every Shell site — B2C service stations, dealer-owned (DODO) sites and B2B customer sites — where it is, and the ROM who looks after it. The ROM list is the master record: import it to add or move stations and ROMs.</p>
           </div>
           <button onClick={() => setShowForm((v) => !v)} className="btn-secondary whitespace-nowrap">
@@ -142,8 +145,23 @@ export default function AdminStationsPage() {
 
         {showForm && (
           <form onSubmit={handleSubmit} className="card mt-6 grid gap-4 sm:grid-cols-4">
+            <div className="sm:col-span-2">
+              <label className="label">Site type</label>
+              <select className="input" value={siteType} onChange={(e) => setSiteType(e.target.value as typeof siteType)}>
+                {Object.entries(SITE_TYPE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+            </div>
+            <div className="sm:col-span-2">
+              <label className="label">Assign to PM / ROM</label>
+              <select className="input" value={managerId} onChange={(e) => setManagerId(e.target.value)}>
+                <option value="">Not assigned yet</option>
+                {[...roms].sort((a, b) => (a.romType === 'PM' ? 0 : 1) - (b.romType === 'PM' ? 0 : 1) || a.fullName.localeCompare(b.fullName)).map((u) => (
+                  <option key={u.id} value={u.id}>{u.fullName} · {u.romType === 'PM' ? 'PM' : 'ROM'}</option>
+                ))}
+              </select>
+            </div>
             <div>
-              <label className="label">Station name</label>
+              <label className="label">Site name</label>
               <input className="input" value={name} onChange={(e) => setName(e.target.value)} required />
             </div>
             <div>
@@ -159,7 +177,8 @@ export default function AdminStationsPage() {
               <input className="input" value={location} onChange={(e) => setLocation(e.target.value)} />
             </div>
             <div className="sm:col-span-4">
-              <button type="submit" className="btn-primary">Add station</button>
+              <button type="submit" className="btn-primary">Add site</button>
+              <span className="ml-3 text-xs text-slate-500">PMs get project sites created here and assigned to them; ROMs come from the Shell site lists.</span>
             </div>
           </form>
         )}
@@ -167,7 +186,7 @@ export default function AdminStationsPage() {
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <div className="relative min-w-[220px] flex-1">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input className="input pl-9" placeholder="Search station, region or ROM" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input className="input pl-9" placeholder="Search site, region, PM or ROM" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
           <select className="input w-auto py-1.5 text-sm" value={type} onChange={(e) => { setType(e.target.value); setLimit(60); }} aria-label="Site type">
             <option value="ALL">All site types</option>
@@ -180,7 +199,7 @@ export default function AdminStationsPage() {
             <option value="NONE">Region not given</option>
           </select>
           <select className="input w-auto py-1.5 text-sm" value={romF} onChange={(e) => { setRomF(e.target.value); setLimit(60); }} aria-label="ROM">
-            <option value="ALL">All ROMs</option>
+            <option value="ALL">All PM / ROMs</option>
             {roms.map((u) => <option key={u.id} value={u.id}>{u.fullName}</option>)}
             <option value="NONE">No ROM</option>
           </select>

@@ -5,14 +5,33 @@ export type Role = 'ADMIN' | 'ARTELIA_MANAGER' | 'COMPANY_MANAGER' | 'APPROVER' 
 // to a person it now reads using the client's terminology.
 export const ROLE_LABEL: Record<Role, string> = {
   ADMIN: 'Administrator',
-  ARTELIA_MANAGER: 'Artelia Manager',
-  COMPANY_MANAGER: 'Company Manager & HSSE',
+  ARTELIA_MANAGER: 'HSSE & Artelia Manager',
+  COMPANY_MANAGER: 'Contractor Manager',
   APPROVER: 'Permit Issuer',
   STATION: 'Fuel Station',
-  ROM: 'ROM (Regional Operations Manager)',
+  ROM: 'PM / ROM',
   APPLICANT: 'Permit Holder',
   TRAINEE: 'Trainee',
 };
+
+/**
+ * Hierarchy (top first): Administrator, then HSSE & Artelia Manager, then PM / ROM,
+ * then Contractor Managers, Permit Issuers (and fuel station accounts), Permit Holders, Trainees.
+ */
+export const ROLE_ORDER: Role[] = ['ADMIN', 'ARTELIA_MANAGER', 'ROM', 'COMPANY_MANAGER', 'APPROVER', 'STATION', 'APPLICANT', 'TRAINEE'];
+export const ROLE_TIER: Record<Role, number> = { ADMIN: 0, ARTELIA_MANAGER: 1, ROM: 2, COMPANY_MANAGER: 3, APPROVER: 4, STATION: 4, APPLICANT: 5, TRAINEE: 6 };
+export const byRoleTier = (a: { role: Role }, b: { role: Role }) => ROLE_TIER[a.role] - ROLE_TIER[b.role];
+
+/** PM (Project Manager: sites created and assigned to them) or ROM (Regional Operations Manager: Shell's defined sites). */
+export type SiteManagerType = 'ROM' | 'PM';
+export const SITE_MANAGER_LABEL: Record<SiteManagerType, string> = {
+  ROM: 'ROM (Regional Operations Manager)',
+  PM: 'PM (Project Manager)',
+};
+
+/** How a person's role reads, with PM and ROM told apart. */
+export const roleLabelOf = (u: { role: Role; romType?: SiteManagerType }) =>
+  u.role === 'ROM' ? SITE_MANAGER_LABEL[u.romType ?? 'ROM'] : ROLE_LABEL[u.role];
 
 export type RiskLevel = 'LOW' | 'MEDIUM' | 'HIGH';
 
@@ -64,8 +83,10 @@ export interface User {
   email: string;
   role: Role;
   stationId?: string; // for STATION role
-  /** Stations a ROM (Regional Operations Manager / station manager) looks after. */
+  /** Stations a PM / ROM looks after. */
   stationIds?: string[];
+  /** For the PM / ROM role: ROM (Shell's defined sites) or PM (project sites created and assigned to them). Default ROM. */
+  romType?: SiteManagerType;
   /** Country Lead: alerted whenever a Near Miss or Potential Incident is reported. Set by an Administrator. */
   countryLead?: boolean;
   // ---- Sign-in (prototype only: stored in the browser, never sent anywhere) ----
@@ -135,6 +156,8 @@ export interface Order {
   confirmedBy?: string;
   reference?: string;
   note?: string;
+  /** Contractor Manager who paid for this member (company payment). */
+  paidById?: string;
 }
 
 /** Start Work Check (SWC) or Last Minute Risk Assessment (LMRA) filled in at the work site. */
@@ -295,7 +318,7 @@ export interface FuelStation {
   lat?: number;
   lng?: number;
   /** B2C = Shell retail service station; DODO = dealer-owned, dealer-operated; B2B = customer site supplied by Shell (camps, plants). */
-  siteType?: 'B2C' | 'DODO' | 'B2B';
+  siteType?: 'B2C' | 'DODO' | 'B2B' | 'PROJECT';
   /** B2B sites: the maintenance vendor named in the Shell B2B site list. */
   vendor?: string;
   vendorCompanyId?: string;
@@ -692,6 +715,8 @@ export interface HsseReport {
   /** Set once the company HSSE Focal (or HSSE staff) has confirmed the severity — until then it is the suggestion. */
   ramConfirmed?: { by: string; at: string; note?: string };
   lifeSavingRule?: string;
+  /** Hazard category (HAZARD_CATEGORIES); "Others: …" when the reporter described their own. */
+  category?: string;
   immediateAction: string;
   photos: string[];
   status: HsseStatus;

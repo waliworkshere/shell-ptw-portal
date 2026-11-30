@@ -1,0 +1,5 @@
+-- Payment receipts (applied via MCP on 2026-11-30):
+-- * app.notify_extra: when an order becomes PAID, email a receipt ("Your Gemsafety receipt GS-XXXXXXXX")
+--   to the member, with a copy to the Contractor Manager who paid (orders.paidById). Links to /receipt?id=<order>.
+--   The old ORDER_REQUESTED "payment to confirm" email to admins was removed (bank transfer removed; PayPal only).
+-- * gs_paypal_paid_group: each staff order now records paidById (the paying Contractor Manager).

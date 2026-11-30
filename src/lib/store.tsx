@@ -13,7 +13,7 @@ import { seedState, IMPORT_SAMPLE } from './mock-data';
 import { preloadBrand } from './brand-assets';
 import { AppMode, NEWEST_FIRST, SYNCED, SyncedKey, WireRecord, authError, getMode, getToken, rid, rpc, setMode, setToken } from './live';
 
-const STORAGE_KEY = 'shell-ptw-prototype-state-v9';
+const STORAGE_KEY = 'shell-ptw-prototype-state-v10';
 
 interface StoreContextValue {
   state: AppState;
@@ -73,7 +73,8 @@ interface StoreContextValue {
   resetDemoData: () => void;
   addAuditLog: (action: string, description: string) => void;
   addUser: (user: Omit<User, 'id' | 'username' | 'password' | 'civilId' | 'civilIdExpiry'> & Partial<Pick<User, 'username' | 'password' | 'civilId' | 'civilIdExpiry'>>) => void;
-  addStation: (station: Omit<FuelStation, 'id'>) => void;
+  /** Adds a site; if `managerId` is given the site is also assigned to that PM / ROM. */
+  addStation: (station: Omit<FuelStation, 'id'>, managerId?: string) => FuelStation;
   /** Import the ROM list: creates / updates stations and ROM accounts, and assigns each ROM their stations. */
   importRoms: (rows: RomRow[]) => { stationsAdded: number; stationsUpdated: number; romsAdded: number; romsUpdated: number; skipped: string[] };
   /** The company HSSE Focal (or HSSE staff) confirms how serious a report is on the RAM. */
@@ -800,9 +801,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     addAuditLog('USER_CREATED', `${user.fullName} added as ${ROLE_LABEL[user.role]}`);
   }, [addAuditLog]);
 
-  const addStation = useCallback((station: Omit<FuelStation, 'id'>) => {
-    setState((s) => ({ ...s, stations: [...s.stations, { ...station, id: `stn-${rid()}` }] }));
-    addAuditLog('STATION_CREATED', `${station.name} (${station.code}) added`);
+  const addStation = useCallback((station: Omit<FuelStation, 'id'>, managerId?: string) => {
+    const created: FuelStation = { ...station, id: `stn-${rid()}` };
+    setState((s) => ({
+      ...s,
+      stations: [...s.stations, created],
+      users: managerId ? s.users.map((u) => (u.id === managerId ? { ...u, stationIds: [...(u.stationIds ?? []), created.id] } : u)) : s.users,
+    }));
+    const mgr = managerId ? stateRef.current.users.find((u) => u.id === managerId) : undefined;
+    addAuditLog('STATION_CREATED', `${station.name} (${station.code}) added${mgr ? ` and assigned to ${mgr.fullName}` : ''}`);
+    return created;
   }, [addAuditLog]);
 
   const importRoms: StoreContextValue['importRoms'] = useCallback((rows) => {

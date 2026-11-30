@@ -83,7 +83,7 @@ export default function CourseOverviewPage() {
             </div>
             <PayPalCheckout kind="COURSE" courseId={course.id} onPaid={() => setTimeout(() => setPayOpen(false), 1500)} />
             <div className="flex items-center justify-between gap-3">
-              <p className="text-[11px] text-slate-400">Your Company Manager can also buy this course for you.</p>
+              <p className="text-[11px] text-slate-400">Your Contractor Manager can also buy this course for you.</p>
               <button onClick={() => setPayOpen(false)} className="btn-secondary">Close</button>
             </div>
           </div>
@@ -135,12 +135,6 @@ export default function CourseOverviewPage() {
           </div>
         </div>
 
-        {needsPayment && order && (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-sand-50 px-4 py-3 text-sm text-sand-800">
-            <span><b>Payment pending — {order.amountUsd} USD.</b> Tap “Pay now” to pay with PayPal or a card and unlock the course straight away.</span>
-            <button onClick={() => cancelOrder(order.id)} className="text-xs font-medium text-rust-600 hover:underline">Cancel request</button>
-          </div>
-        )}
         {enrollment?.imported && (
           <div className="mt-4 flex flex-wrap gap-2 text-xs">
             {enrollment?.imported && (

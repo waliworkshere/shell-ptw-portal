@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useStore } from '@/lib/store';
-import { ROLE_LABEL, User } from '@/lib/types';
+import { ROLE_LABEL, User, roleLabelOf } from '@/lib/types';
 import { ROLE_HOME, initials, maskCivilId } from '@/lib/roles';
 import { fmtDate, isCertificateValid } from '@/lib/training';
 import { ArteliaLogo, PrototypeRibbon, ShellLogo, Wordmark } from '@/components/brand';
@@ -242,7 +242,7 @@ export default function RegisterPage() {
                 <div>
                   <p className="font-medium text-ink">{existing.fullName}</p>
                   <p className="text-xs text-slate-500">
-                    {ROLE_LABEL[existing.role]} · {existing.company ?? '—'}
+                    {roleLabelOf(existing)} · {existing.company ?? '—'}
                   </p>
                 </div>
                 {existing.imported && (
