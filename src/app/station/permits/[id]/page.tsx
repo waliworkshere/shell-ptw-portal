@@ -11,7 +11,7 @@ import { useStore } from '@/lib/store';
 import { myStationIds } from '@/lib/access';
 import { generatePermitPdf } from '@/lib/permit-pdf';
 import { fmtDateTime } from '@/lib/training';
-import { ArrowLeft, Download } from 'lucide-react';
+import { ArrowLeft, Download, FileText } from 'lucide-react';
 
 /** A permit at the station, as the site representative (station login or ROM) sees it. */
 export default function StationPermitPage() {
@@ -42,6 +42,7 @@ export default function StationPermitPage() {
             <ExcavationWorksheetView a={app} canHsse={false} canPm={isSitePm(currentUser, app.stationId, state.users) && !['APPROVED', 'CLOSED', 'REJECTED', 'CANCELLED'].includes(app.status)}
               onDecide={(who, d, n) => decideExcavation(app.id, who, d, n)} />
           )}
+          <div className="flex justify-end"><Link href={`/permit-forms?id=${app.id}`} className="btn-secondary inline-flex text-xs"><FileText size={14} /> View as paper forms</Link></div>
           <PermitSignoffs app={app} as="SITE" />
           <PtwDetailsView app={app} />
         </div>

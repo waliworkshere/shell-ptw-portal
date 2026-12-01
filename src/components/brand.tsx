@@ -47,7 +47,7 @@ export function PrototypeRibbon() {
   const { mode, ready, switchMode } = useStore();
   if (!ready || mode === 'live') return null;
   return (
-    <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 bg-ink px-4 py-1.5 text-center text-[11px] text-white/80">
+    <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 bg-ink px-4 py-1.5 text-center text-[11px] text-white/80 print:hidden">
       <FlaskConical size={12} className="text-sand-400" />
       <span>
         <b className="text-white"><span data-no-translate>Gemsafety</span> demo</b>

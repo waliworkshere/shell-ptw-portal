@@ -102,14 +102,14 @@ function View() {
       <div className="card">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-petrol-600">{INSPECTION_LABEL[i.kind]}</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-petrol-600">{i.kind === 'ASSET' ? 'ACS Asset Condition Survey Report' : INSPECTION_LABEL[i.kind]}</p>
             <h1 className="mt-0.5 font-display text-2xl font-semibold text-ink">{i.place}</h1>
             <p className="app-number text-sm text-slate-500">{i.refNo}</p>
           </div>
           <div className="flex gap-2 text-center text-xs">
             <span className="rounded-xl bg-leaf-50 px-3 py-2 text-leaf-700"><b className="block font-display text-xl">{counts.OK}</b>{answerLabel(i.kind, 'OK')}</span>
-            {i.kind === 'ASSET' && <span className="rounded-xl bg-sand-50 px-3 py-2 text-sand-700"><b className="block font-display text-xl">{counts.FAIR}</b>Fair</span>}
-            <span className="rounded-xl bg-rust-50 px-3 py-2 text-rust-600"><b className="block font-display text-xl">{counts.NOT_OK}</b>{answerLabel(i.kind, 'NOT_OK')}</span>
+            <span className="rounded-xl bg-rust-50 px-3 py-2 text-rust-600"><b className="block font-display text-xl">{counts.NOT_OK}</b>{i.kind === 'ASSET' ? 'Bad (WO)' : answerLabel(i.kind, 'NOT_OK')}</span>
+            {i.kind === 'ASSET' && <span className="rounded-xl bg-sand-50 px-3 py-2 text-sand-700"><b className="block font-display text-xl">{counts.FAIR}</b>Add to MYP</span>}
             <span className="rounded-xl bg-slate-50 px-3 py-2 text-slate-500"><b className="block font-display text-xl">{counts.NA}</b>N/A</span>
           </div>
         </div>
@@ -125,9 +125,32 @@ function View() {
         {i.summary && <p className="mt-4 rounded-xl bg-petrol-50 p-3 text-sm text-slate-700">{i.summary}</p>}
       </div>
 
+      {i.kind === 'ASSET' && (
+        <section className="card mt-5">
+          <h2 className="flex items-center gap-2 font-display text-base font-semibold text-ink"><AlertTriangle size={17} className="text-sand-600" /> Summary – flagged items</h2>
+          {(() => {
+            const flagged = sections.flatMap((sec) => sec.items).filter((it) => i.answers[it.key]?.v === 'NOT_OK' || i.answers[it.key]?.v === 'FAIR');
+            return !flagged.length ? <p className="mt-2 text-sm text-leaf-700">No flagged items.</p> : (
+              <ul className="mt-3 divide-y divide-petrol-50">
+                {flagged.map((it) => {
+                  const a = i.answers[it.key];
+                  return (
+                    <li key={it.key} className="py-2 text-sm">
+                      <p className="font-semibold uppercase text-ink">{it.text}</p>
+                      <p className="text-xs"><span className="text-slate-500">Response:</span> <b className={a.v === 'NOT_OK' ? 'text-rust-600' : 'text-sand-700'}>{a.v === 'NOT_OK' ? 'Bad (Create WO)' : `Add to MYP - Year: ${a.year ?? '—'}`}</b></p>
+                      <p className="text-xs"><span className="text-slate-500">Notes:</span> {a.comment ?? ''}</p>
+                    </li>
+                  );
+                })}
+              </ul>
+            );
+          })()}
+        </section>
+      )}
+
       <section className="card mt-5">
         <h2 className="flex items-center gap-2 font-display text-base font-semibold text-ink">
-          <AlertTriangle size={17} className="text-rust-500" /> Actions <span className="text-sm font-normal text-slate-500">{open.length} open · {i.actions.length - open.length} closed</span>
+          <AlertTriangle size={17} className="text-rust-500" /> {i.kind === 'ASSET' ? 'Work orders' : 'Actions'} <span className="text-sm font-normal text-slate-500">{open.length} open · {i.actions.length - open.length} closed</span>
         </h2>
         {!i.actions.length ? (
           <p className="mt-2 text-sm text-leaf-700">No findings: nothing to action.</p>
@@ -143,11 +166,11 @@ function View() {
       </section>
 
       <section className="card mt-5">
-        <h2 className="font-display text-base font-semibold text-ink">Findings</h2>
+        <h2 className="font-display text-base font-semibold text-ink">{i.kind === 'ASSET' ? 'Asset condition survey results' : 'Findings'}</h2>
         <div className="mt-3 space-y-4">
           {sections.map((s) => (
             <div key={s.key}>
-              <h3 className="text-sm font-semibold text-petrol-700">{s.title}</h3>
+              {i.kind !== 'ASSET' && <h3 className="text-sm font-semibold text-petrol-700">{s.title}</h3>}
               <ul className="mt-1 divide-y divide-petrol-50">
                 {s.items.map((it) => {
                   const a = i.answers[it.key];
@@ -156,7 +179,7 @@ function View() {
                     <li key={it.key} className={`flex gap-2 py-1.5 text-sm ${a?.v === 'NOT_OK' ? 'text-rust-700' : 'text-slate-700'}`}>
                       <Icon size={15} className={`mt-0.5 shrink-0 ${a?.v === 'OK' ? 'text-leaf-600' : a?.v === 'NOT_OK' ? 'text-rust-500' : a?.v === 'FAIR' ? 'text-sand-600' : 'text-slate-400'}`} />
                       <div className="min-w-0">
-                        <p><span className="app-number mr-1 text-xs text-slate-400">{it.n}</span>{it.text}{i.kind === 'ASSET' && a?.v && <b className="ml-1.5 text-xs">· {answerLabel(i.kind, a.v)}</b>}</p>
+                        <p><span className="app-number mr-1 text-xs text-slate-400">{it.n}</span>{it.text}{i.kind === 'ASSET' && a?.v && <b className="ml-1.5 text-xs">· {a.v === 'FAIR' ? `Add to MYP - Year: ${a.year ?? '—'}` : answerLabel(i.kind, a.v)}</b>}</p>
                         {a?.comment && <p className="text-xs text-slate-500">“{a.comment}”</p>}
                         {!!a?.photos?.length && <div className="mt-1 flex gap-1.5">{a.photos.map((p, k) => <Thumb key={k} doc={p} size={44} />)}</div>}
                       </div>
@@ -169,7 +192,8 @@ function View() {
         </div>
       </section>
 
-      <section className="card mt-5">
+      <p className="mt-4 hidden text-center text-[10px] text-slate-500 print:block">Generated on: {new Date().toLocaleDateString('en-GB')} | ARTELIA - Confidential</p>
+      <section className="card mt-5 print:hidden">
         <h2 className="font-display text-base font-semibold text-ink">History</h2>
         <ol className="mt-2 space-y-1 text-xs text-slate-500">{i.timeline.map((t) => <li key={t.id}><Clock size={11} className="mr-1 inline" />{fmt(t.at)} · {t.actor}: {t.label}</li>)}</ol>
       </section>

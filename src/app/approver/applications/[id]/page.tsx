@@ -20,7 +20,7 @@ import { generatePermitPdf } from '@/lib/permit-pdf';
 import { RISK_LABEL } from '@/lib/types';
 import Link from 'next/link';
 import { fmtDate, qualification } from '@/lib/training';
-import { ArrowLeft, FileImage, Check, X, MessageSquareWarning, Video, Camera, Phone, PhoneOff, Download } from 'lucide-react';
+import { ArrowLeft, FileImage, Check, X, MessageSquareWarning, Video, Camera, Phone, PhoneOff, Download, FileText } from 'lucide-react';
 
 export default function ApplicationReviewPage() {
   const { id } = useParams<{ id: string }>();
@@ -149,6 +149,7 @@ export default function ApplicationReviewPage() {
 
         <div className="mt-6 grid gap-6 lg:grid-cols-3">
           <div className="space-y-6 lg:col-span-2">
+            <div className="flex justify-end"><Link href={`/permit-forms?id=${app.id}`} className="btn-secondary inline-flex text-xs"><FileText size={14} /> View as paper forms</Link></div>
             <PtwDetailsView app={app} />
             {app.excavation && (
               <ExcavationWorksheetView a={app} canPm={false} canHsse={(currentUser?.role === 'ARTELIA_MANAGER' || currentUser?.role === 'ADMIN') && !['APPROVED', 'CLOSED', 'REJECTED', 'CANCELLED'].includes(app.status)}

@@ -12,7 +12,7 @@ import { rid } from '@/lib/live';
 import { ANSWERS_OF, INSPECTION_LABEL, INSPECTION_TEMPLATE, PRIORITY_HOURS, PRIORITY_LABEL, answerLabel, canInspect, l3Company, type Priority } from '@/lib/inspections';
 import type { InspectionAction, InspectionAnswer, InspectionKind, StoredDoc } from '@/lib/types';
 
-type Ans = { v?: InspectionAnswer; comment?: string; photos?: StoredDoc[] };
+type Ans = { v?: InspectionAnswer; comment?: string; photos?: StoredDoc[]; year?: string };
 
 const BTN: Record<InspectionAnswer, { on: string; icon: typeof CheckCircle2 }> = {
   OK: { on: 'border-leaf-500 bg-leaf-500 text-white', icon: CheckCircle2 },
@@ -44,8 +44,10 @@ function NewInspection() {
   const notOk = items.filter((i) => answers[i.key]?.v === 'NOT_OK');
   const station = state.stations.find((s) => s.id === stationId);
   const placeText = place.trim() || station?.name || '';
-  const missingComment = notOk.filter((i) => !answers[i.key]?.comment?.trim());
-  const ready = !!placeText && !!company.trim() && answered === items.length && missingComment.length === 0;
+  const missingComment = notOk.filter((i) => !answers[i.key]?.comment?.trim() && kind !== 'ASSET');
+  const missingYear = kind === 'ASSET' ? items.filter((i) => answers[i.key]?.v === 'FAIR' && !answers[i.key]?.year) : [];
+  const thisYear = new Date().getFullYear();
+  const ready = !!placeText && !!company.trim() && answered === items.length && missingComment.length === 0 && missingYear.length === 0;
 
   const set = (key: string, patch: Ans) => setAnswers((a) => ({ ...a, [key]: { ...a[key], ...patch } }));
   const restOk = (secKey?: string) =>
@@ -62,11 +64,12 @@ function NewInspection() {
     const actions: InspectionAction[] = notOk.map((i) => {
       const p = (i as { priority?: Priority }).priority;
       const hours = p ? PRIORITY_HOURS[p] : 168;
-      return { id: `act-${rid()}`, itemKey: i.key, text: answers[i.key]?.comment?.trim() || i.text, priority: p, dueAt: new Date(now + hours * 3600000).toISOString(), owner: siteManager.trim() || undefined, done: false };
+      const text = kind === 'ASSET' ? `Work order: ${i.text}${answers[i.key]?.comment?.trim() ? ` — ${answers[i.key]!.comment!.trim()}` : ''}` : answers[i.key]?.comment?.trim() || i.text;
+      return { id: `act-${rid()}`, itemKey: i.key, text, priority: p, dueAt: new Date(now + hours * 3600000).toISOString(), owner: siteManager.trim() || undefined, done: false };
     });
     const saved = saveInspection({
       kind, company: company.trim(), stationId: stationId || undefined, place: placeText, projectManager: kind === 'SITE' ? pm.trim() || undefined : undefined, siteManager: kind === 'SITE' ? siteManager.trim() || undefined : undefined, date,
-      answers: Object.fromEntries(Object.entries(answers).filter(([, v]) => v.v).map(([k, v]) => [k, { v: v.v!, comment: v.comment?.trim() || undefined, photos: v.photos?.length ? v.photos : undefined }])),
+      answers: Object.fromEntries(Object.entries(answers).filter(([, v]) => v.v).map(([k, v]) => [k, { v: v.v!, comment: v.comment?.trim() || undefined, photos: v.photos?.length ? v.photos : undefined, year: v.v === 'FAIR' && kind === 'ASSET' ? v.year : undefined }])),
       summary: summary.trim() || undefined, actions,
     });
     router.push(`/inspections/view?id=${saved.id}&new=1`);
@@ -81,7 +84,7 @@ function NewInspection() {
       <p className="mt-1 text-sm text-slate-500">
         {kind === 'SITE' ? 'Shell Retail outlet construction works site inspection (PEP 2.5 Appendix B) with a worker welfare section. ' : kind === 'ASSET' ? 'Condition of the station / site assets. ' : 'Artelia worker accommodation audit. '}
         {kind === 'ASSET'
-          ? 'Rate every asset Good, Fair, Poor or N/A, with a comment and photos. Each Poor needs a comment and becomes an action that is tracked until it is closed. The report goes to Artelia HSSE.'
+          ? 'ACS Asset Condition Survey. Mark every asset Good, Bad (Create WO) or Add to MYP with the plan year, or N/A, with notes and photos. Each Bad becomes a work order action that is tracked until it is closed. The report goes to Artelia HSSE.'
           : `Answer every item OK, Not OK or N/A. Each Not OK needs a comment and becomes an action that is tracked until it is closed. The report goes to ${kind === 'SITE' ? "the contractor's Contractor Manager (L3) and Artelia HSSE" : 'Artelia HSSE'}.`}
       </p>
 
@@ -144,7 +147,7 @@ function NewInspection() {
                     {s.items.map((i) => {
                       const a = answers[i.key] ?? {};
                       const p = (i as { priority?: Priority }).priority;
-                      const missing = tried && (!a.v || (a.v === 'NOT_OK' && !a.comment?.trim()));
+                      const missing = tried && (!a.v || (a.v === 'NOT_OK' && kind !== 'ASSET' && !a.comment?.trim()) || (kind === 'ASSET' && a.v === 'FAIR' && !a.year));
                       return (
                         <li key={i.key} className={`py-3 ${missing ? 'rounded-lg bg-rust-50/50 px-2' : ''}`}>
                           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
@@ -165,11 +168,19 @@ function NewInspection() {
                           {a.v && (
                             <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_auto] sm:items-start">
                               <input className="input py-1.5 text-sm" value={a.comment ?? ''} onChange={(e) => set(i.key, { comment: e.target.value })}
-                                placeholder={a.v === 'NOT_OK' ? 'What is wrong and what must be done? (required)' : a.v === 'FAIR' ? 'What to watch or plan for (optional)' : 'Comment (optional)'} />
+                                placeholder={kind === 'ASSET' ? 'Notes' : a.v === 'NOT_OK' ? 'What is wrong and what must be done? (required)' : 'Comment (optional)'} />
                               <PhotoPicker compact value={a.photos ?? []} onChange={(ph) => set(i.key, { photos: ph })} />
                             </div>
                           )}
                           {a.v === 'NOT_OK' && p && <p className="mt-1 text-[11px] text-rust-600">{PRIORITY_LABEL[p]}</p>}
+                          {kind === 'ASSET' && a.v === 'FAIR' && (
+                            <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+                              <span className="text-slate-500">MYP year <span className="text-rust-500">*</span></span>
+                              {[0, 1, 2, 3, 4].map((d) => String(thisYear + d)).map((y) => (
+                                <button type="button" key={y} onClick={() => set(i.key, { year: y })} className={`rounded-md border px-2 py-0.5 font-semibold ${a.year === y ? 'border-sand-500 bg-sand-500 text-white' : 'border-petrol-100 text-slate-600'}`}>{y}</button>
+                              ))}
+                            </div>
+                          )}
                         </li>
                       );
                     })}
@@ -195,6 +206,7 @@ function NewInspection() {
           {!placeText ? 'Add the site or place. ' : ''}{!company.trim() ? 'Choose the contractor. ' : ''}
           {answered < items.length ? `${items.length - answered} item(s) not answered yet. ` : ''}
           {missingComment.length ? `${missingComment.length} ${answerLabel(kind, 'NOT_OK')} item(s) need a comment.` : ''}
+          {missingYear.length ? ` ${missingYear.length} MYP item(s) need the plan year.` : ''}
         </p>
       )}
       <div className="mt-4 flex justify-end">

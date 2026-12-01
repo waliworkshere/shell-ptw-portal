@@ -7,7 +7,6 @@
  * B = rectify within 24 hours, C = within 48 hours, D = within 7 days.
  */
 import type { Inspection, InspectionAnswer, InspectionKind, Role, User } from './types';
-import { ASSET_SURVEY as FOCAL_ASSET_SURVEY } from './focal';
 
 export type Priority = 'A' | 'B' | 'C' | 'D';
 export interface TemplateItem { key: string; n: string; text: string; priority?: Priority }
@@ -687,21 +686,20 @@ export const ACCOMMODATION_AUDIT: TemplateSection[] = [
 ];
 
 
-/** Asset condition survey of station / site assets (same checklist as the HSSE Focal survey), rated Good / Fair / Poor. */
-export const ASSET_CONDITION: TemplateSection[] = FOCAL_ASSET_SURVEY.map((sec, si) => ({
-  key: `c${si + 1}`,
-  title: sec.title,
-  items: sec.items.map((text, ii) => ({ key: `c${si + 1}_${ii + 1}`, n: `${si + 1}.${ii + 1}`, text })),
-}));
+/** ACS Asset Condition Survey (Shell / Artelia): the station assets in the order of the client's report. */
+export const ACS_ASSETS = ["MANHOLES AND COVERS", "HARD STAND CONCRETE", "DELIVERY AREA AND VENT PIPES", "Canopy Integrity Upgrade", "DISPENSERS", "BOLLARDS AND U BARS", "Electrical Wiring", "MDB AND OTHER DBs", "Canopy Gutters", "CCTV SYSTEM", "FIRE EXTINGUISHERS", "Fire Alarm SYSTEM", "ATG CONDITION", "BUILDING STRUCTURE", "SIGNAGE & STICKERS", "POSTER FRAME", "MONOLITH STICKERS", "Way In Way Out", "CANOPY SHELL LOGO", "CANOPY FACIA", "RED BAR", "FORECOURT", "UNDER CANOPY LIGHTS (HALOGEN)", "UNDER CANOPY LIGHTS (LED)", "SPREADER BOXES", "LEADER BOARDS", "SERVICE UNITS", "MDU", "POLE LIGHTS (SOLAR)", "POLE LIGHTS (LED)", "HSSE Stickers", "Building & RVI Paint", "Under Canopy (Paint)", "Under Canopy (REPLACEMENT)", "OFFICE AC", "SELECT AC", "Select Chillers", "Air Inflator", "Air Compressor", "KM Sign Board", "Toilets", "TOP Loading", "Card Reader Box", "Branding Items", "Monolith Lights & Columns V Power Lights", "Assembly Point Boards", "Select Shop Foreceiling & Lighting", "Car wash Equipment", "Earthing Upgrade", "EMERGENCY CUT OFF", "ELECTRICITY ROOM", "SELECT COFFEE MACHINES", "SELECT CCTV AND FIRE ALARM", "SELECT SALES COUNTER"];
+export const ASSET_CONDITION: TemplateSection[] = [
+  { key: 'acs', title: 'Station assets', items: ACS_ASSETS.map((text, i) => ({ key: `acs_${i + 1}`, n: String(i + 1), text })) },
+];
 
 export const INSPECTION_TEMPLATE: Record<InspectionKind, TemplateSection[]> = { SITE: SITE_INSPECTION, ACCOMMODATION: ACCOMMODATION_AUDIT, ASSET: ASSET_CONDITION };
 export const INSPECTION_LABEL: Record<InspectionKind, string> = { SITE: 'Site HSSE inspection', ACCOMMODATION: 'Worker accommodation audit', ASSET: 'Asset condition survey' };
 export const INSPECTION_PREFIX: Record<InspectionKind, string> = { SITE: 'SI', ACCOMMODATION: 'AA', ASSET: 'AC' };
 
-/** Answer choices per kind (the asset survey rates condition). */
-export const ANSWERS_OF: Record<InspectionKind, InspectionAnswer[]> = { SITE: ['OK', 'NOT_OK', 'NA'], ACCOMMODATION: ['OK', 'NOT_OK', 'NA'], ASSET: ['OK', 'FAIR', 'NOT_OK', 'NA'] };
+/** Answer choices per kind. The ACS reads them as Good / Bad (Create WO) / Add to MYP (multi-year plan, with a year) / N/A. */
+export const ANSWERS_OF: Record<InspectionKind, InspectionAnswer[]> = { SITE: ['OK', 'NOT_OK', 'NA'], ACCOMMODATION: ['OK', 'NOT_OK', 'NA'], ASSET: ['OK', 'NOT_OK', 'FAIR', 'NA'] };
 export const answerLabel = (kind: InspectionKind, v: InspectionAnswer) =>
-  kind === 'ASSET' ? ({ OK: 'Good', FAIR: 'Fair', NOT_OK: 'Poor', NA: 'N/A' } as const)[v] : ({ OK: 'OK', FAIR: 'Fair', NOT_OK: 'Not OK', NA: 'N/A' } as const)[v];
+  kind === 'ASSET' ? ({ OK: 'Good', FAIR: 'Add to MYP', NOT_OK: 'Bad (Create WO)', NA: 'N/A' } as const)[v] : ({ OK: 'OK', FAIR: 'Fair', NOT_OK: 'Not OK', NA: 'N/A' } as const)[v];
 
 export const itemsOf = (kind: InspectionKind) => INSPECTION_TEMPLATE[kind].flatMap((s) => s.items);
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { Phone, PhoneOff, Video as VideoIcon } from 'lucide-react';
+import { Phone, PhoneOff, Video as VideoIcon, FileText } from 'lucide-react';
 import { canCall, isRinging } from '@/lib/calls';
 import { useCallOutcome } from '@/components/call-outcome';
 import { CallHoursNote, ScheduleCall, useWorkingHours } from '@/components/call-schedule';
@@ -190,6 +190,7 @@ export default function ApplicationStatusPage() {
         )}
 
         <div className="mt-6 space-y-6">
+          <div className="flex justify-end"><Link href={`/permit-forms?id=${app.id}`} className="btn-secondary inline-flex text-xs"><FileText size={14} /> View as paper forms</Link></div>
           <PtwDetailsView app={app} />
           {app.excavation && <ExcavationWorksheetView a={app} canPm={false} canHsse={false} onDecide={() => undefined} />}
           {['APPROVED', 'CLOSED'].includes(app.status) && <PermitSignoffs app={app} as="HOLDER" />}

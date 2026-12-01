@@ -165,7 +165,7 @@ export interface Order {
  * ============================================================ */
 
 export type InspectionKind = 'SITE' | 'ACCOMMODATION' | 'ASSET';
-/** OK / Not OK / N/A; the asset condition survey reads them as Good (OK) / Fair (FAIR) / Poor (NOT_OK) / N/A. */
+/** OK / Not OK / N/A; the asset condition survey reads them as Good (OK) / Add to MYP (FAIR) / Bad, create WO (NOT_OK) / N/A. */
 export type InspectionAnswer = 'OK' | 'FAIR' | 'NOT_OK' | 'NA';
 
 export interface InspectionAction {
@@ -198,7 +198,8 @@ export interface Inspection {
   projectManager?: string;
   siteManager?: string;
   date: string; // YYYY-MM-DD
-  answers: Record<string, { v: InspectionAnswer; comment?: string; photos?: StoredDoc[] }>;
+  /** `year`: the Multi-Year Plan year when an asset is added to the MYP (asset condition survey). */
+  answers: Record<string, { v: InspectionAnswer; comment?: string; photos?: StoredDoc[]; year?: string }>;
   summary?: string;
   actions: InspectionAction[];
   createdAt: string;
