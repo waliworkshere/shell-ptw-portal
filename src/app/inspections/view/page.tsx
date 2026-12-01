@@ -3,11 +3,11 @@
 import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { AlertTriangle, ArrowLeft, CheckCircle2, Clock, MinusCircle, Printer, ShieldCheck, XCircle } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CheckCircle2, CircleDot, Clock, MinusCircle, Printer, ShieldCheck, XCircle } from 'lucide-react';
 import { RoleGuard } from '@/components/role-guard';
 import { PhotoPicker, Thumb } from '@/components/photo-picker';
 import { useStore } from '@/lib/store';
-import { INSPECTION_LABEL, INSPECTION_TEMPLATE, PRIORITY_LABEL, canSeeInspection, isArteliaStaff, l3Company, openActions, overdue } from '@/lib/inspections';
+import { INSPECTION_LABEL, INSPECTION_TEMPLATE, answerLabel, PRIORITY_LABEL, canSeeInspection, isArteliaStaff, l3Company, openActions, overdue } from '@/lib/inspections';
 import { ROLE_ORDER, roleLabelOf, type InspectionAction, type StoredDoc } from '@/lib/types';
 
 const fmt = (iso?: string) => (iso ? new Date(iso).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
@@ -74,7 +74,7 @@ function View() {
   const i = state.inspections.find((x) => x.id === id);
   if (!i || !canSeeInspection(currentUser, i)) return <p className="p-12 text-center text-sm text-slate-500">This report could not be found on your account.</p>;
   const sections = INSPECTION_TEMPLATE[i.kind];
-  const counts = { OK: 0, NOT_OK: 0, NA: 0 };
+  const counts = { OK: 0, FAIR: 0, NOT_OK: 0, NA: 0 };
   Object.values(i.answers).forEach((a) => counts[a.v]++);
   const open = openActions(i);
   const isInspector = i.inspectorId === currentUser?.id;
@@ -107,8 +107,9 @@ function View() {
             <p className="app-number text-sm text-slate-500">{i.refNo}</p>
           </div>
           <div className="flex gap-2 text-center text-xs">
-            <span className="rounded-xl bg-leaf-50 px-3 py-2 text-leaf-700"><b className="block font-display text-xl">{counts.OK}</b>OK</span>
-            <span className="rounded-xl bg-rust-50 px-3 py-2 text-rust-600"><b className="block font-display text-xl">{counts.NOT_OK}</b>Not OK</span>
+            <span className="rounded-xl bg-leaf-50 px-3 py-2 text-leaf-700"><b className="block font-display text-xl">{counts.OK}</b>{answerLabel(i.kind, 'OK')}</span>
+            {i.kind === 'ASSET' && <span className="rounded-xl bg-sand-50 px-3 py-2 text-sand-700"><b className="block font-display text-xl">{counts.FAIR}</b>Fair</span>}
+            <span className="rounded-xl bg-rust-50 px-3 py-2 text-rust-600"><b className="block font-display text-xl">{counts.NOT_OK}</b>{answerLabel(i.kind, 'NOT_OK')}</span>
             <span className="rounded-xl bg-slate-50 px-3 py-2 text-slate-500"><b className="block font-display text-xl">{counts.NA}</b>N/A</span>
           </div>
         </div>
@@ -150,12 +151,12 @@ function View() {
               <ul className="mt-1 divide-y divide-petrol-50">
                 {s.items.map((it) => {
                   const a = i.answers[it.key];
-                  const Icon = a?.v === 'OK' ? CheckCircle2 : a?.v === 'NOT_OK' ? XCircle : MinusCircle;
+                  const Icon = a?.v === 'OK' ? CheckCircle2 : a?.v === 'NOT_OK' ? XCircle : a?.v === 'FAIR' ? CircleDot : MinusCircle;
                   return (
                     <li key={it.key} className={`flex gap-2 py-1.5 text-sm ${a?.v === 'NOT_OK' ? 'text-rust-700' : 'text-slate-700'}`}>
-                      <Icon size={15} className={`mt-0.5 shrink-0 ${a?.v === 'OK' ? 'text-leaf-600' : a?.v === 'NOT_OK' ? 'text-rust-500' : 'text-slate-400'}`} />
+                      <Icon size={15} className={`mt-0.5 shrink-0 ${a?.v === 'OK' ? 'text-leaf-600' : a?.v === 'NOT_OK' ? 'text-rust-500' : a?.v === 'FAIR' ? 'text-sand-600' : 'text-slate-400'}`} />
                       <div className="min-w-0">
-                        <p><span className="app-number mr-1 text-xs text-slate-400">{it.n}</span>{it.text}</p>
+                        <p><span className="app-number mr-1 text-xs text-slate-400">{it.n}</span>{it.text}{i.kind === 'ASSET' && a?.v && <b className="ml-1.5 text-xs">· {answerLabel(i.kind, a.v)}</b>}</p>
                         {a?.comment && <p className="text-xs text-slate-500">“{a.comment}”</p>}
                         {!!a?.photos?.length && <div className="mt-1 flex gap-1.5">{a.photos.map((p, k) => <Thumb key={k} doc={p} size={44} />)}</div>}
                       </div>

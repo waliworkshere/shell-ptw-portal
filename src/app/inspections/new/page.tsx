@@ -2,26 +2,28 @@
 
 import { Suspense, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { CheckCircle2, ChevronDown, ClipboardCheck, MinusCircle, XCircle } from 'lucide-react';
+import { CheckCircle2, ChevronDown, CircleDot, ClipboardCheck, MinusCircle, XCircle } from 'lucide-react';
 import { RoleGuard } from '@/components/role-guard';
 import { StationSelect } from '@/components/station-select';
 import { CompanySelect } from '@/components/company-select';
 import { PhotoPicker } from '@/components/photo-picker';
 import { useStore } from '@/lib/store';
 import { rid } from '@/lib/live';
-import { INSPECTION_LABEL, INSPECTION_TEMPLATE, PRIORITY_HOURS, PRIORITY_LABEL, canInspect, l3Company, type Priority } from '@/lib/inspections';
+import { ANSWERS_OF, INSPECTION_LABEL, INSPECTION_TEMPLATE, PRIORITY_HOURS, PRIORITY_LABEL, answerLabel, canInspect, l3Company, type Priority } from '@/lib/inspections';
 import type { InspectionAction, InspectionAnswer, InspectionKind, StoredDoc } from '@/lib/types';
 
 type Ans = { v?: InspectionAnswer; comment?: string; photos?: StoredDoc[] };
 
-const BTN: Record<InspectionAnswer, { label: string; on: string; icon: typeof CheckCircle2 }> = {
-  OK: { label: 'OK', on: 'border-leaf-500 bg-leaf-500 text-white', icon: CheckCircle2 },
-  NOT_OK: { label: 'Not OK', on: 'border-rust-500 bg-rust-500 text-white', icon: XCircle },
-  NA: { label: 'N/A', on: 'border-slate-400 bg-slate-400 text-white', icon: MinusCircle },
+const BTN: Record<InspectionAnswer, { on: string; icon: typeof CheckCircle2 }> = {
+  OK: { on: 'border-leaf-500 bg-leaf-500 text-white', icon: CheckCircle2 },
+  FAIR: { on: 'border-sand-500 bg-sand-500 text-white', icon: CircleDot },
+  NOT_OK: { on: 'border-rust-500 bg-rust-500 text-white', icon: XCircle },
+  NA: { on: 'border-slate-400 bg-slate-400 text-white', icon: MinusCircle },
 };
 
 function NewInspection() {
-  const kind = (useSearchParams().get('kind') === 'ACCOMMODATION' ? 'ACCOMMODATION' : 'SITE') as InspectionKind;
+  const k = useSearchParams().get('kind');
+  const kind = (k === 'ACCOMMODATION' || k === 'ASSET' ? k : 'SITE') as InspectionKind;
   const { state, currentUser, saveInspection } = useStore();
   const router = useRouter();
   const sections = INSPECTION_TEMPLATE[kind];
@@ -63,7 +65,7 @@ function NewInspection() {
       return { id: `act-${rid()}`, itemKey: i.key, text: answers[i.key]?.comment?.trim() || i.text, priority: p, dueAt: new Date(now + hours * 3600000).toISOString(), owner: siteManager.trim() || undefined, done: false };
     });
     const saved = saveInspection({
-      kind, company: company.trim(), stationId: stationId || undefined, place: placeText, projectManager: pm.trim() || undefined, siteManager: siteManager.trim() || undefined, date,
+      kind, company: company.trim(), stationId: stationId || undefined, place: placeText, projectManager: kind === 'SITE' ? pm.trim() || undefined : undefined, siteManager: kind === 'SITE' ? siteManager.trim() || undefined : undefined, date,
       answers: Object.fromEntries(Object.entries(answers).filter(([, v]) => v.v).map(([k, v]) => [k, { v: v.v!, comment: v.comment?.trim() || undefined, photos: v.photos?.length ? v.photos : undefined }])),
       summary: summary.trim() || undefined, actions,
     });
@@ -71,14 +73,16 @@ function NewInspection() {
   }
 
   if (currentUser && !canInspect(currentUser, kind))
-    return <div className="mx-auto max-w-xl px-4 py-12 text-center text-sm text-slate-500">{kind === 'ACCOMMODATION' ? 'Worker accommodation audits are carried out by Artelia staff.' : 'Site HSSE inspections are carried out by Artelia staff, Contractor Managers and HSSE Focals.'}</div>;
+    return <div className="mx-auto max-w-xl px-4 py-12 text-center text-sm text-slate-500">{kind === 'SITE' ? 'Site HSSE inspections are carried out by Artelia staff, Contractor Managers and HSSE Focals.' : `${INSPECTION_LABEL[kind]}s are carried out by Artelia staff.`}</div>;
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-6 sm:px-8 sm:py-8">
       <h1 className="flex items-center gap-2 font-display text-2xl font-semibold text-ink"><ClipboardCheck size={22} /> {INSPECTION_LABEL[kind]}</h1>
       <p className="mt-1 text-sm text-slate-500">
-        {kind === 'SITE' ? 'Shell Retail outlet construction works site inspection (PEP 2.5 Appendix B) with a worker welfare section. ' : 'Artelia worker accommodation audit. '}
-        Answer every item OK, Not OK or N/A. Each Not OK needs a comment and becomes an action that is tracked until it is closed. The report goes to {kind === 'SITE' ? "the contractor's Contractor Manager (L3) and Artelia HSSE" : 'Artelia HSSE'}.
+        {kind === 'SITE' ? 'Shell Retail outlet construction works site inspection (PEP 2.5 Appendix B) with a worker welfare section. ' : kind === 'ASSET' ? 'Condition of the station / site assets. ' : 'Artelia worker accommodation audit. '}
+        {kind === 'ASSET'
+          ? 'Rate every asset Good, Fair, Poor or N/A, with a comment and photos. Each Poor needs a comment and becomes an action that is tracked until it is closed. The report goes to Artelia HSSE.'
+          : `Answer every item OK, Not OK or N/A. Each Not OK needs a comment and becomes an action that is tracked until it is closed. The report goes to ${kind === 'SITE' ? "the contractor's Contractor Manager (L3) and Artelia HSSE" : 'Artelia HSSE'}.`}
       </p>
 
       <section className="card mt-5 grid gap-4 sm:grid-cols-2">
@@ -91,7 +95,7 @@ function NewInspection() {
           <input id="i-place" className="input" value={place} onChange={(e) => setPlace(e.target.value)} placeholder={station?.name ?? (kind === 'ACCOMMODATION' ? 'e.g. Labour camp, Saham, North Al Batinah' : 'Site name and location')} />
         </div>
         <div>
-          <label className="label" htmlFor="i-co">{kind === 'SITE' ? 'Main contractor' : 'Contractor (accommodation owner)'} <span className="text-rust-500">*</span></label>
+          <label className="label" htmlFor="i-co">{kind === 'SITE' ? 'Main contractor' : kind === 'ASSET' ? 'Maintenance contractor' : 'Contractor (accommodation owner)'} <span className="text-rust-500">*</span></label>
           {myCo && currentUser?.role !== 'ADMIN' && currentUser?.role !== 'ARTELIA_MANAGER' && currentUser?.role !== 'ROM' ? (
             <input id="i-co" className="input" value={myCo} disabled />
           ) : (
@@ -112,8 +116,8 @@ function NewInspection() {
 
       <div className="sticky top-0 z-10 mt-5 rounded-xl border border-petrol-100 bg-white/95 px-4 py-2.5 backdrop-blur">
         <div className="flex items-center justify-between gap-3 text-xs">
-          <span className="text-slate-600"><b className="app-number text-ink">{answered}</b> of {items.length} answered · <b className="text-rust-600">{notOk.length}</b> Not OK</span>
-          <button type="button" onClick={() => restOk()} className="text-petrol-600 hover:underline">Mark all unanswered as OK</button>
+          <span className="text-slate-600"><b className="app-number text-ink">{answered}</b> of {items.length} answered · <b className="text-rust-600">{notOk.length}</b> {answerLabel(kind, 'NOT_OK')}</span>
+          <button type="button" onClick={() => restOk()} className="text-petrol-600 hover:underline">Mark all unanswered as {answerLabel(kind, 'OK')}</button>
         </div>
         <div className="mt-1.5 h-1.5 rounded-full bg-petrol-50"><div className="h-1.5 rounded-full bg-petrol-500 transition-all" style={{ width: `${(answered / items.length) * 100}%` }} /></div>
       </div>
@@ -128,7 +132,7 @@ function NewInspection() {
               <button type="button" onClick={() => setOpenSec(isOpen ? '' : s.key)} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left">
                 <span className="font-semibold text-ink"><span className="mr-2 text-slate-400">{si + 1}</span>{s.title}</span>
                 <span className="flex items-center gap-2 text-xs">
-                  {bad > 0 && <span className="rounded-full bg-rust-50 px-2 py-0.5 font-semibold text-rust-600">{bad} Not OK</span>}
+                  {bad > 0 && <span className="rounded-full bg-rust-50 px-2 py-0.5 font-semibold text-rust-600">{bad} {answerLabel(kind, 'NOT_OK')}</span>}
                   <span className={done === s.items.length ? 'text-leaf-700' : 'text-slate-400'}>{done}/{s.items.length}</span>
                   <ChevronDown size={16} className={`transition ${isOpen ? 'rotate-180' : ''}`} />
                 </span>
@@ -148,11 +152,11 @@ function NewInspection() {
                               {p && <span title={PRIORITY_LABEL[p]} className={`ml-2 rounded px-1.5 py-0.5 text-[10px] font-bold ${p === 'A' ? 'bg-rust-50 text-rust-600' : 'bg-sand-50 text-sand-700'}`}>{p}</span>}
                             </p>
                             <div className="flex shrink-0 gap-1.5">
-                              {(Object.keys(BTN) as InspectionAnswer[]).map((k) => {
+                              {ANSWERS_OF[kind].map((k) => {
                                 const B = BTN[k];
                                 return (
                                   <button type="button" key={k} onClick={() => set(i.key, { v: a.v === k ? undefined : k })} className={`flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${a.v === k ? B.on : 'border-petrol-100 text-slate-500 hover:bg-petrol-50'}`}>
-                                    <B.icon size={13} /> {B.label}
+                                    <B.icon size={13} /> {answerLabel(kind, k)}
                                   </button>
                                 );
                               })}
@@ -161,7 +165,7 @@ function NewInspection() {
                           {a.v && (
                             <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_auto] sm:items-start">
                               <input className="input py-1.5 text-sm" value={a.comment ?? ''} onChange={(e) => set(i.key, { comment: e.target.value })}
-                                placeholder={a.v === 'NOT_OK' ? 'What is wrong and what must be done? (required)' : 'Comment (optional)'} />
+                                placeholder={a.v === 'NOT_OK' ? 'What is wrong and what must be done? (required)' : a.v === 'FAIR' ? 'What to watch or plan for (optional)' : 'Comment (optional)'} />
                               <PhotoPicker compact value={a.photos ?? []} onChange={(ph) => set(i.key, { photos: ph })} />
                             </div>
                           )}
@@ -171,7 +175,7 @@ function NewInspection() {
                     })}
                   </ul>
                   <div className="mt-2 flex justify-between">
-                    <button type="button" onClick={() => restOk(s.key)} className="text-xs text-petrol-600 hover:underline">Mark the rest of this section OK</button>
+                    <button type="button" onClick={() => restOk(s.key)} className="text-xs text-petrol-600 hover:underline">Mark the rest of this section {answerLabel(kind, 'OK')}</button>
                     {si < sections.length - 1 && <button type="button" onClick={() => setOpenSec(sections[si + 1].key)} className="btn-secondary px-3 py-1 text-xs">Next section</button>}
                   </div>
                 </div>
@@ -190,11 +194,11 @@ function NewInspection() {
         <p className="mt-4 rounded-lg bg-rust-50 p-3 text-sm text-rust-700">
           {!placeText ? 'Add the site or place. ' : ''}{!company.trim() ? 'Choose the contractor. ' : ''}
           {answered < items.length ? `${items.length - answered} item(s) not answered yet. ` : ''}
-          {missingComment.length ? `${missingComment.length} Not OK item(s) need a comment.` : ''}
+          {missingComment.length ? `${missingComment.length} ${answerLabel(kind, 'NOT_OK')} item(s) need a comment.` : ''}
         </p>
       )}
       <div className="mt-4 flex justify-end">
-        <button onClick={submit} className="btn-primary"><CheckCircle2 size={16} /> Submit {kind === 'SITE' ? 'inspection' : 'audit'}{notOk.length ? ` · ${notOk.length} action${notOk.length === 1 ? '' : 's'}` : ''}</button>
+        <button onClick={submit} className="btn-primary"><CheckCircle2 size={16} /> Submit {kind === 'SITE' ? 'inspection' : kind === 'ASSET' ? 'survey' : 'audit'}{notOk.length ? ` · ${notOk.length} action${notOk.length === 1 ? '' : 's'}` : ''}</button>
       </div>
     </div>
   );

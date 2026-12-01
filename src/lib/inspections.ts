@@ -6,7 +6,8 @@
  * until it is closed. Site inspection items carry the template's priority: A = stop until rectified,
  * B = rectify within 24 hours, C = within 48 hours, D = within 7 days.
  */
-import type { Inspection, InspectionKind, Role, User } from './types';
+import type { Inspection, InspectionAnswer, InspectionKind, Role, User } from './types';
+import { ASSET_SURVEY as FOCAL_ASSET_SURVEY } from './focal';
 
 export type Priority = 'A' | 'B' | 'C' | 'D';
 export interface TemplateItem { key: string; n: string; text: string; priority?: Priority }
@@ -686,9 +687,21 @@ export const ACCOMMODATION_AUDIT: TemplateSection[] = [
 ];
 
 
-export const INSPECTION_TEMPLATE: Record<InspectionKind, TemplateSection[]> = { SITE: SITE_INSPECTION, ACCOMMODATION: ACCOMMODATION_AUDIT };
-export const INSPECTION_LABEL: Record<InspectionKind, string> = { SITE: 'Site HSSE inspection', ACCOMMODATION: 'Worker accommodation audit' };
-export const INSPECTION_PREFIX: Record<InspectionKind, string> = { SITE: 'SI', ACCOMMODATION: 'AA' };
+/** Asset condition survey of station / site assets (same checklist as the HSSE Focal survey), rated Good / Fair / Poor. */
+export const ASSET_CONDITION: TemplateSection[] = FOCAL_ASSET_SURVEY.map((sec, si) => ({
+  key: `c${si + 1}`,
+  title: sec.title,
+  items: sec.items.map((text, ii) => ({ key: `c${si + 1}_${ii + 1}`, n: `${si + 1}.${ii + 1}`, text })),
+}));
+
+export const INSPECTION_TEMPLATE: Record<InspectionKind, TemplateSection[]> = { SITE: SITE_INSPECTION, ACCOMMODATION: ACCOMMODATION_AUDIT, ASSET: ASSET_CONDITION };
+export const INSPECTION_LABEL: Record<InspectionKind, string> = { SITE: 'Site HSSE inspection', ACCOMMODATION: 'Worker accommodation audit', ASSET: 'Asset condition survey' };
+export const INSPECTION_PREFIX: Record<InspectionKind, string> = { SITE: 'SI', ACCOMMODATION: 'AA', ASSET: 'AC' };
+
+/** Answer choices per kind (the asset survey rates condition). */
+export const ANSWERS_OF: Record<InspectionKind, InspectionAnswer[]> = { SITE: ['OK', 'NOT_OK', 'NA'], ACCOMMODATION: ['OK', 'NOT_OK', 'NA'], ASSET: ['OK', 'FAIR', 'NOT_OK', 'NA'] };
+export const answerLabel = (kind: InspectionKind, v: InspectionAnswer) =>
+  kind === 'ASSET' ? ({ OK: 'Good', FAIR: 'Fair', NOT_OK: 'Poor', NA: 'N/A' } as const)[v] : ({ OK: 'OK', FAIR: 'Fair', NOT_OK: 'Not OK', NA: 'N/A' } as const)[v];
 
 export const itemsOf = (kind: InspectionKind) => INSPECTION_TEMPLATE[kind].flatMap((s) => s.items);
 
@@ -700,7 +713,7 @@ export const l3Company = (u?: User | null) => (u?.hsseFocal?.active ? u.hsseFoca
 /** Who may carry out each kind of inspection. */
 export function canInspect(u: User | null | undefined, kind: InspectionKind) {
   if (!u) return false;
-  if (kind === 'ACCOMMODATION') return isArteliaStaff(u);
+  if (kind === 'ACCOMMODATION' || kind === 'ASSET') return isArteliaStaff(u);
   return isArteliaStaff(u) || !!l3Company(u);
 }
 

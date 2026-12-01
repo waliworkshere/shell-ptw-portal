@@ -112,7 +112,7 @@ const NAV: Record<Role, NavGroup[]> = {
     { items: [{ href: '/profile', label: 'My profile', icon: UserCircle }] },
   ],
   ARTELIA_MANAGER: [
-    { items: [{ href: '/approver/dashboard', label: 'Permit review (all risks)', icon: ClipboardCheck }, { href: '/journeys/monitor', label: 'Journey management', icon: Radar }, { href: '/journeys', label: 'My journeys (JMP)', icon: Route }, { href: '/admin/focal', label: 'HSSE Focal statistics', icon: ClipboardList }, { href: '/inspections', label: 'Inspections & audits', icon: ClipboardCheck }, { href: '/welfare', label: 'Welfare grievances', icon: HeartHandshake }, { href: '/swc', label: 'Start Work Checks', icon: ListChecks }, { href: '/site-log', label: 'Site safety logbook', icon: BookOpenCheck }, { href: '/checklists', label: 'Pre-job checklists', icon: ClipboardCheck }, { href: '/equipment', label: 'Equipment certificates', icon: Wrench }] },
+    { items: [{ href: '/approver/dashboard', label: 'Permit review (all risks)', icon: ClipboardCheck }, { href: '/journeys/monitor', label: 'Journey management', icon: Radar }, { href: '/journeys', label: 'My journeys (JMP)', icon: Route }, { href: '/admin/focal', label: 'HSSE Focal statistics', icon: ClipboardList }, { href: '/inspections', label: 'Inspections & audits', icon: ClipboardCheck }, { href: '/inspections?kind=ASSET', label: 'Asset condition survey', icon: Wrench }, { href: '/welfare', label: 'Welfare grievances', icon: HeartHandshake }, { href: '/swc', label: 'Start Work Checks', icon: ListChecks }, { href: '/site-log', label: 'Site safety logbook', icon: BookOpenCheck }, { href: '/checklists', label: 'Pre-job checklists', icon: ClipboardCheck }, { href: '/equipment', label: 'Equipment certificates', icon: Wrench }] },
     STAFF_TRAINING,
     HSSE,
     { items: [{ href: '/profile', label: 'My profile', icon: UserCircle }] },
@@ -128,7 +128,7 @@ const NAV: Record<Role, NavGroup[]> = {
     { items: [{ href: '/profile', label: 'My profile', icon: UserCircle }] },
   ],
   STATION: [{ items: [{ href: '/station/dashboard', label: 'Station overview', icon: Building2 }, { href: '/site-log', label: 'Site safety logbook', icon: BookOpenCheck }, { href: '/checklists', label: 'Pre-job checklists', icon: ClipboardCheck }] }, HSSE, { items: [{ href: '/profile', label: 'My profile', icon: UserCircle }] }],
-  ROM: [{ items: [{ href: '/station/dashboard', label: 'My sites', icon: Building2 }, { href: '/inspections', label: 'Inspections & audits', icon: ClipboardCheck }, { href: '/swc', label: 'Start Work Checks', icon: ListChecks }, { href: '/site-log', label: 'Site safety logbook', icon: BookOpenCheck }, { href: '/checklists', label: 'Pre-job checklists', icon: ClipboardCheck }, { href: '/equipment', label: 'Equipment certificates', icon: Wrench }] }, STAFF_TRAINING, HSSE, { items: [{ href: '/profile', label: 'My profile', icon: UserCircle }] }],
+  ROM: [{ items: [{ href: '/station/dashboard', label: 'My sites', icon: Building2 }, { href: '/inspections', label: 'Inspections & audits', icon: ClipboardCheck }, { href: '/inspections?kind=ASSET', label: 'Asset condition survey', icon: Wrench }, { href: '/swc', label: 'Start Work Checks', icon: ListChecks }, { href: '/site-log', label: 'Site safety logbook', icon: BookOpenCheck }, { href: '/checklists', label: 'Pre-job checklists', icon: ClipboardCheck }, { href: '/equipment', label: 'Equipment certificates', icon: Wrench }] }, STAFF_TRAINING, HSSE, { items: [{ href: '/profile', label: 'My profile', icon: UserCircle }] }],
   APPLICANT: [
     {
       items: [

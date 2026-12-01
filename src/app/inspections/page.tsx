@@ -1,16 +1,25 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { AlertTriangle, BedDouble, ClipboardCheck, Clock, HardHat, Inbox, Search } from 'lucide-react';
+import { AlertTriangle, BedDouble, ClipboardCheck, Clock, HardHat, Inbox, Search, Wrench } from 'lucide-react';
 import { RoleGuard } from '@/components/role-guard';
 import { useStore } from '@/lib/store';
 import { INSPECTION_LABEL, canInspect, canSeeInspection, openActions, overdue } from '@/lib/inspections';
 import { ROLE_ORDER, type InspectionKind } from '@/lib/types';
 
 export default function InspectionsPage() {
+  return <Suspense fallback={null}><Inspections /></Suspense>;
+}
+
+function Inspections() {
   const { state, currentUser } = useStore();
+  const qKind = useSearchParams().get('kind');
   const [kind, setKind] = useState<InspectionKind | 'ALL'>('ALL');
+  useEffect(() => {
+    setKind(qKind === 'SITE' || qKind === 'ASSET' || qKind === 'ACCOMMODATION' ? qKind : 'ALL');
+  }, [qKind]);
   const [onlyOpen, setOnlyOpen] = useState(false);
   const [q, setQ] = useState('');
   const mine = useMemo(() => state.inspections.filter((i) => canSeeInspection(currentUser, i)), [state.inspections, currentUser]);
@@ -28,10 +37,11 @@ export default function InspectionsPage() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="flex items-center gap-2 font-display text-2xl font-semibold text-ink"><ClipboardCheck size={22} /> Inspections &amp; audits</h1>
-            <p className="mt-1 text-sm text-slate-500">Site HSSE inspections and worker accommodation audits, with every Not OK tracked as an action until it is closed.</p>
+            <p className="mt-1 text-sm text-slate-500">Site HSSE inspections, asset condition surveys and worker accommodation audits, with every finding tracked as an action until it is closed.</p>
           </div>
           <div className="flex flex-wrap gap-2">
             {canInspect(currentUser, 'SITE') && <Link href="/inspections/new?kind=SITE" className="btn-primary"><HardHat size={16} /> New site inspection</Link>}
+            {canInspect(currentUser, 'ASSET') && <Link href="/inspections/new?kind=ASSET" className="btn-secondary"><Wrench size={16} /> New asset condition survey</Link>}
             {canInspect(currentUser, 'ACCOMMODATION') && <Link href="/inspections/new?kind=ACCOMMODATION" className="btn-secondary"><BedDouble size={16} /> New accommodation audit</Link>}
           </div>
         </div>
@@ -48,7 +58,7 @@ export default function InspectionsPage() {
               <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input className="input pl-9" placeholder="Search reference, site, contractor, inspector" value={q} onChange={(e) => setQ(e.target.value)} />
             </div>
-            {(['ALL', 'SITE', 'ACCOMMODATION'] as const).map((k) => (
+            {(['ALL', 'SITE', 'ASSET', 'ACCOMMODATION'] as const).map((k) => (
               <button key={k} onClick={() => setKind(k)} className={`rounded-full px-3 py-1.5 text-xs font-medium ${kind === k ? 'bg-petrol-500 text-white' : 'bg-petrol-50 text-slate-600 hover:bg-petrol-100'}`}>{k === 'ALL' ? 'All' : INSPECTION_LABEL[k]}</button>
             ))}
             <label className="flex items-center gap-1.5 text-xs text-slate-600"><input type="checkbox" className="accent-petrol-500" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} /> Open actions only</label>

@@ -164,8 +164,9 @@ export interface Order {
  * Inspections & audits, worker welfare grievances
  * ============================================================ */
 
-export type InspectionKind = 'SITE' | 'ACCOMMODATION';
-export type InspectionAnswer = 'OK' | 'NOT_OK' | 'NA';
+export type InspectionKind = 'SITE' | 'ACCOMMODATION' | 'ASSET';
+/** OK / Not OK / N/A; the asset condition survey reads them as Good (OK) / Fair (FAIR) / Poor (NOT_OK) / N/A. */
+export type InspectionAnswer = 'OK' | 'FAIR' | 'NOT_OK' | 'NA';
 
 export interface InspectionAction {
   id: string;

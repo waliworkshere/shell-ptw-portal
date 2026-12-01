@@ -649,9 +649,24 @@ seedState.applications.forEach((a) => {
 function buildInspections(): Inspection[] {
   const site = itemsOf('SITE');
   const acc = itemsOf('ACCOMMODATION');
+  const asset = itemsOf('ASSET');
   const okAll = (items: { key: string }[]) => Object.fromEntries(items.map((i) => [i.key, { v: 'OK' as const }]));
   const t = (at: string, actor: string, label: string) => ({ id: `t-${label.length}-${at.slice(-6)}`, at, actor, label });
   return [
+    {
+      id: 'ins-demo-3', refNo: 'AC-2026-0001', kind: 'ASSET', inspectorId: 'u-rom-1', inspectorName: 'Hamood Al Rawahi', inspectorRole: 'ROM',
+      company: 'Al Amri Electrical Services LLC', stationId: 'stn-alpha', place: 'Shell Al Khuwair', date: daysAgo(1).slice(0, 10),
+      answers: {
+        ...okAll(asset),
+        c1_1: { v: 'FAIR', comment: 'Hairline cracks near pump island 2; monitor.' },
+        c2_3: { v: 'NOT_OK', comment: 'Emergency stop on dispenser 4 does not latch.' },
+        c6_4: { v: 'FAIR', comment: 'Boundary wall paint peeling on the south side.' },
+        c1_5: { v: 'NA', comment: 'Channels replaced last month.' },
+      },
+      summary: 'Assets generally in good condition. One safety-critical defect on dispenser 4 (isolated pending repair).',
+      actions: [{ id: 'act-4', itemKey: 'c2_3', text: 'Repair dispenser 4 emergency stop; keep the dispenser isolated until tested', dueAt: daysAgo(-6), owner: 'Al Amri Electrical', done: false }],
+      createdAt: daysAgo(1), timeline: [t(daysAgo(1), 'Hamood Al Rawahi', 'Asset condition survey submitted')],
+    },
     {
       id: 'ins-demo-1', refNo: 'SI-2026-0003', kind: 'SITE', inspectorId: 'u-pm-1', inspectorName: 'Rashid Al Siyabi', inspectorRole: 'ROM',
       company: 'Al Noor Electrical Contracting', stationId: 'stn-proj-1', place: 'New Station Build — Al Amerat', projectManager: 'Rashid Al Siyabi', siteManager: 'Khalid Al Habsi',

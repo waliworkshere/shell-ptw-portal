@@ -1,0 +1,1 @@
+-- Applied 2026-12-01: app.notify_welfare labels kind 'ASSET' inspections as "Asset condition survey".
