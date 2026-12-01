@@ -16,12 +16,12 @@ const ink = 'text-[#1d3fa8]';
 const d2 = (iso?: string) => (iso ? new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit', timeZone: 'Asia/Muscat' }).replace(/\//g, '-') : '');
 const t2 = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Muscat' }).replace(':', '.') : '');
 
-export function Paper({ children, footer }: { children: ReactNode; footer: string }) {
+export function Paper({ children, footer }: { children: ReactNode; footer?: string }) {
   return (
     <div className="paper mx-auto mb-8 overflow-hidden bg-white text-black shadow-[0_2px_18px_rgba(0,0,0,0.12)] print:mb-0 print:shadow-none" style={{ width: '210mm', height: '297mm', padding: '8mm 10mm', fontFamily: 'Arial, Helvetica, sans-serif' }}>
       <div className="border border-black p-[4mm]" style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
         <div className="flex-1">{children}</div>
-        <p className="mt-2 text-right text-[10px] font-semibold">{footer}</p>
+        {footer && <p className="mt-2 text-right text-[10px] font-semibold">{footer}</p>}
       </div>
     </div>
   );
@@ -88,7 +88,7 @@ export function WorkClearanceForm({ a, station }: { a: Application; station?: Fu
     </div>
   );
   return (
-    <Paper footer="Appendix 4 - Shell Retail Permit to Work _ Version 5.1">
+    <Paper>
       <ShellHeader title="RETAIL PERMIT TO WORK SYSTEM - WORK CLEARANCE FORM" />
       <div className="grid grid-cols-[1.45fr_0.75fr_1.35fr] border border-black">
         <div className="border-r border-black">
@@ -210,7 +210,7 @@ export function PermitToWorkForm({ a, station, permitType, issuer }: { a: Applic
     </div>
   );
   return (
-    <Paper footer="Appendix 5 - Shell Retail Permit to Work _ Version 5.1">
+    <Paper>
       <ShellHeader title="RETAIL PERMIT TO WORK SYSTEM - PERMIT TO WORK" />
       <div className="border border-black">
         <Bar>Permit Details</Bar>
