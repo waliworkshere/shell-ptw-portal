@@ -4,10 +4,10 @@ import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, FileText, Loader2, Printer } from 'lucide-react';
 import { RoleGuard } from '@/components/role-guard';
-import { PermitToWorkForm, WorkClearanceForm } from '@/components/paper-forms';
+import { JhaRaForm, PermitToWorkForm, WorkClearanceForm } from '@/components/paper-forms';
 import { useStore } from '@/lib/store';
 import { openStored } from '@/lib/files';
-import { ROLE_ORDER, type StoredDoc } from '@/lib/types';
+import { ROLE_ORDER, jhaRequired, type StoredDoc } from '@/lib/types';
 
 type Doc = { label: string; name: string; mime: string; src?: string; stored?: StoredDoc };
 
@@ -40,7 +40,7 @@ function Forms() {
   const router = useRouter();
   const { state } = useStore();
   const a = state.applications.find((x) => x.id === id);
-  const [show, setShow] = useState<Record<string, boolean>>({ ptw: true, wcf: true, originals: true });
+  const [show, setShow] = useState<Record<string, boolean>>({ ptw: true, wcf: true, jha: true, originals: true });
   if (!a) return <p className="p-12 text-center text-sm text-slate-500">This permit could not be found on your account.</p>;
   const station = state.stations.find((s) => s.id === a.stationId);
   const permitType = state.permitTypes.find((p) => p.id === a.permitTypeId);
@@ -51,25 +51,27 @@ function Forms() {
     ...(a.paperForms ?? []).map((p) => ({ label: p.label ?? 'Paper form', name: p.name, mime: p.mime, src: p.dataUrl, stored: p })),
   ] as Doc[]).filter((d) => d.src || d.stored);
   const toggle = (k: string) => setShow((s) => ({ ...s, [k]: !s[k] }));
+  const hasJha = !!a.jha || !!a.jhaDocument || jhaRequired(a.riskLevel);
 
   return (
     <div className="min-h-screen bg-slate-100 px-4 py-6 print:bg-white print:p-0">
-      <div className="mx-auto mb-5 flex max-w-[210mm] flex-wrap items-center justify-between gap-3 print:hidden">
+      <div className="mx-auto mb-5 flex max-w-[297mm] flex-wrap items-center justify-between gap-3 print:hidden">
         <button onClick={() => router.back()} className="inline-flex items-center gap-1.5 text-sm text-slate-600 hover:text-ink"><ArrowLeft size={15} /> Back</button>
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          {[['ptw', 'Permit to Work'], ['wcf', 'Work Clearance Form'], ['originals', `Original scans (${originals.length})`]].map(([k, l]) => (
+          {[['ptw', 'Permit to Work'], ['wcf', 'Work Clearance Form'], ...(hasJha ? [['jha', a.jha ? 'JHA / Risk Assessment' : 'JHA / RA (blank)']] : []), ['originals', `Original scans (${originals.length})`]].map(([k, l]) => (
             <label key={k} className="flex items-center gap-1 rounded-full bg-white px-2.5 py-1 shadow-sm"><input type="checkbox" className="accent-petrol-500" checked={show[k]} onChange={() => toggle(k)} /> {l}</label>
           ))}
           <button onClick={() => window.print()} className="btn-primary"><Printer size={15} /> Print / save as PDF</button>
         </div>
       </div>
-      <p className="mx-auto mb-5 flex max-w-[210mm] items-center gap-2 text-xs text-slate-500 print:hidden">
+      <p className="mx-auto mb-5 flex max-w-[297mm] items-center gap-2 text-xs text-slate-500 print:hidden">
         <FileText size={14} /> {a.permitNumber ?? a.applicationNumber} · {a.applicantName} · {station?.name}. The forms below are drawn like the paper forms and filled from the permit record; signatures are the electronic sign-offs with their date and time.
       </p>
       {show.ptw && <PermitToWorkForm a={a} station={station} permitType={permitType} issuer={issuer} />}
       {show.wcf && <WorkClearanceForm a={a} station={station} />}
+      {hasJha && show.jha && <JhaRaForm a={a} station={station} />}
       {show.originals && originals.map((d, i) => <Original key={i} d={d} />)}
-      <style>{`@media print { @page { size: A4; margin: 0; } .paper { break-after: page; margin: 0 !important; } nav, aside, header, .no-print { display: none !important; } main { padding: 0 !important; margin: 0 !important; } }`}</style>
+      <style>{`@media print { @page { size: A4; margin: 0; } @page land { size: A4 landscape; margin: 0; } .paper { break-after: page; margin: 0 !important; } .paper.land { page: land; } nav, aside, header, .no-print { display: none !important; } main { padding: 0 !important; margin: 0 !important; } }`}</style>
     </div>
   );
 }

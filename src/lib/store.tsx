@@ -2,7 +2,7 @@
 
 import { activityLabel } from './work-checks';
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
-import { AppState, Application, ApplicationStatus, User, FuelStation, PermitType, UploadedDocument, RiskLevel, CallStatus, CallScreenshot, Course, Lesson, Enrollment, PermitHolderRegistration, JourneyPlan, Payment, PaymentMethod, HsseReport, HsseStatus, SosAlert, HSSE_TYPE_SHORT, Company, PtwCard, CertUpload, Redemption, PassportForm, FocalContract, FocalReport, Order, WorkCheck, Likelihood, PtwFormDetails, StoredDoc, Inspection, Grievance, ExcavationWorksheet } from './types';
+import { AppState, Application, ApplicationStatus, User, FuelStation, PermitType, UploadedDocument, RiskLevel, CallStatus, CallScreenshot, Course, Lesson, Enrollment, PermitHolderRegistration, JourneyPlan, Payment, PaymentMethod, HsseReport, HsseStatus, SosAlert, HSSE_TYPE_SHORT, Company, PtwCard, CertUpload, Redemption, PassportForm, FocalContract, FocalReport, Order, WorkCheck, Likelihood, PtwFormDetails, StoredDoc, Inspection, Grievance, ExcavationWorksheet, JhaForm } from './types';
 import { INSPECTION_LABEL, INSPECTION_PREFIX } from './inspections';
 import type { RomRow } from './rom-import';
 import { nextCertificateNumber } from './training';
@@ -93,6 +93,7 @@ interface StoreContextValue {
     ptwForm?: PtwFormDetails;
     paperForms?: StoredDoc[];
     excavation?: ExcavationWorksheet;
+    jha?: JhaForm;
   }) => Application;
   decide: (
     applicationId: string,
@@ -913,6 +914,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           ...(input.ptwForm ? { ptwForm: input.ptwForm } : {}),
           ...(input.paperForms?.length ? { paperForms: input.paperForms } : {}),
           ...(input.excavation ? { excavation: { ...input.excavation, submittedAt: nowIso } } : {}),
+          ...(input.jha ? { jha: input.jha } : {}),
           callStatus: 'NOT_STARTED',
           callScreenshots: [],
           submittedAt: nowIso,

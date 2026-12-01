@@ -9,7 +9,8 @@ import type { PtwFormDetails, StoredDoc } from '@/lib/types';
 import { useRouter } from 'next/navigation';
 import { RoleGuard } from '@/components/role-guard';
 import { useStore } from '@/lib/store';
-import { RISK_DESCRIPTION, RISK_LABEL, RiskLevel, UploadedDocument, jhaRequired, ExcavationWorksheet } from '@/lib/types';
+import { RISK_DESCRIPTION, RISK_LABEL, RiskLevel, UploadedDocument, jhaRequired, ExcavationWorksheet, JhaForm } from '@/lib/types';
+import { JhaEditor, emptyJha, jhaActivitiesFromPermit, jhaComplete, jhaMissing } from '@/components/jha-form';
 import { ExcavationWorksheetForm, excavationComplete, isExcavationWork } from '@/components/excavation-worksheet';
 import { ArrowLeft, ArrowRight, Camera, CheckCircle2, Lightbulb, Loader2, ScanText, Upload, Video } from 'lucide-react';
 import { matchFields, readDocument } from '@/lib/ocr';
@@ -141,23 +142,40 @@ export default function NewApplicationPage() {
   const [ptwForm, setPtwForm] = useState<PtwFormDetails>(emptyPtwForm());
   const [paperForms, setPaperForms] = useState<StoredDoc[]>([]);
   const [excavation, setExcavation] = useState<ExcavationWorksheet | undefined>();
+  const [jha, setJha] = useState<JhaForm | undefined>();
+  const [jhaMode, setJhaMode] = useState<'form' | 'scan'>('form');
 
   const permitType = state.permitTypes.find((p) => p.id === permitTypeId);
   const needsJha = riskLevel ? jhaRequired(riskLevel) : false;
   const excavating = isExcavationWork(ptwForm, permitType);
   const site = state.stations.find((x) => x.id === stationId);
+  const jhaFilled = needsJha && jhaMode === 'form' && jhaComplete(jha);
+
+  // Start the JHA from what is already known about the job.
+  useEffect(() => {
+    if (step === 4 && needsJha && !jha)
+      setJha(emptyJha({
+        contractor: myCompany || '',
+        siteName: site ? `${site.name}${site.code ? ` (${site.code})` : ''}` : '',
+        date: ptwForm.validFrom || new Date().toISOString().slice(0, 10),
+        description: ptwForm.workToBeDone || '',
+        raNumber: ptwForm.jhaRef || '',
+        equipment: (ptwForm.tools ?? '').split(/[\n,;]+/).map((x) => x.trim()).filter(Boolean),
+        activities: jhaActivitiesFromPermit(ptwForm),
+      }));
+  }, [step, needsJha, jha, myCompany, site, ptwForm]);
 
   function canProceed() {
     if (step === 0) return !!stationId;
     if (step === 1) return !!permitTypeId;
     if (step === 2) return !!riskLevel;
     if (step === 3) return (permitType?.fields ?? []).filter((f) => f.required && !fromProfile(f)).every((f) => fieldValues[f.key]?.trim());
-    if (step === 4) return ptwFormComplete(ptwForm) && (!excavating || excavationComplete(excavation));
+    if (step === 4) return ptwFormComplete(ptwForm) && (!excavating || excavationComplete(excavation)) && (!needsJha || jhaMode === 'scan' || jhaComplete(jha));
     if (step === 5) {
       const requiredDocs = permitType?.documents.filter((d) => d.required) ?? [];
       const uploadedKeys = documents.map((d) => d.key);
       const docsOk = requiredDocs.every((d) => uploadedKeys.includes(d.key));
-      return docsOk && (!!wcfDocument || paperForms.some((p) => p.label === 'WCF')) && (!needsJha || !!jhaDocument);
+      return docsOk && (!!wcfDocument || paperForms.some((p) => p.label === 'WCF')) && (!needsJha || !!jhaDocument || jhaFilled);
     }
     return true;
   }
@@ -218,6 +236,7 @@ export default function NewApplicationPage() {
       ptwForm: { ...ptwForm, holderPhone: ptwForm.holderPhone ?? currentUser?.phone },
       paperForms,
       excavation: excavating && excavation ? excavation : undefined,
+      jha: jhaFilled ? jha : undefined,
     });
     router.push(`/applicant/applications/${created.id}`);
   }
@@ -351,6 +370,30 @@ export default function NewApplicationPage() {
                 <ExcavationWorksheetForm value={excavation} onChange={setExcavation}
                   defaults={{ siteName: site ? `${site.name} / ${site.code}` : '', siteAddress: site?.location ?? '', startDate: ptwForm.validFrom ?? '', endDate: ptwForm.validTo ?? '', purpose: ptwForm.workToBeDone ?? '' }} />
               )}
+              {needsJha && (
+                <div className="card p-4 sm:p-5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h2 className="font-display text-lg font-semibold text-ink">Job Hazard / Risk Assessment (JHA / RA)</h2>
+                      <p className="mt-0.5 text-sm text-slate-500">Required for {riskLevel === 'HIGH' ? 'high' : 'medium'} risk work. It prints on the Artelia JHA / RA form with the permit.</p>
+                    </div>
+                    <div className="flex rounded-lg bg-petrol-50 p-1 text-xs font-medium">
+                      <button type="button" onClick={() => setJhaMode('form')} className={`rounded-md px-3 py-1.5 ${jhaMode === 'form' ? 'bg-white text-ink shadow-sm' : 'text-slate-500'}`}>Fill in here</button>
+                      <button type="button" onClick={() => setJhaMode('scan')} className={`rounded-md px-3 py-1.5 ${jhaMode === 'scan' ? 'bg-white text-ink shadow-sm' : 'text-slate-500'}`}>Upload a signed copy</button>
+                    </div>
+                  </div>
+                  {jhaMode === 'form' ? (
+                    <div className="mt-4">
+                      {jha && <JhaEditor value={jha} onChange={setJha} />}
+                      {jha && !jhaComplete(jha) && (
+                        <p className="mt-3 text-xs text-slate-500">Still needed: {jhaMissing(jha).slice(0, 4).join('; ')}{jhaMissing(jha).length > 4 ? '…' : ''}</p>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="mt-3 text-sm text-slate-500">You’ll upload a photo or PDF of the signed JHA / RA in the next step.</p>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
@@ -383,8 +426,8 @@ export default function NewApplicationPage() {
                 />
                 {needsJha && (
                   <OnSiteDocPicker
-                    label="Job Hazard Analysis (JHA/RA)"
-                    required
+                    label={jhaFilled ? 'Signed JHA/RA (optional — filled in already)' : 'Job Hazard Analysis (JHA/RA)'}
+                    required={!jhaFilled}
                     doc={jhaDocument}
                     reading={reading.jha}
                     onFile={(file) => {
@@ -439,7 +482,7 @@ export default function NewApplicationPage() {
                 <p><span className="text-slate-400">Isolations:</span> {ptwForm.isolations?.filter((i) => i.equipment).length || 'None'} · <span className="text-slate-400">Paper forms:</span> {paperForms.length}</p>
                 {excavating && excavation && <p><span className="text-slate-400">Excavation:</span> {excavation.depthM} m deep{excavation.required ? ' · worksheet attached, needs PM and Artelia HSSE approval before the permit is issued' : ''}</p>}
                 <p><span className="text-slate-400">WCF:</span> {wcfDocument?.fileName || 'Not uploaded'}</p>
-                {needsJha && <p><span className="text-slate-400">JHA/RA:</span> {jhaDocument?.fileName || 'Not uploaded'}</p>}
+                {needsJha && <p><span className="text-slate-400">JHA/RA:</span> {jhaFilled ? `Filled in the app (${jha?.steps.filter((x) => x.task.trim()).length} job steps)${jhaDocument ? ` + ${jhaDocument.fileName}` : ''}` : jhaDocument?.fileName || 'Not uploaded'}</p>}
                 <p><span className="text-slate-400">Other documents:</span> {documents.map((d) => d.fileName).join(', ') || 'None'}</p>
               </div>
             </div>

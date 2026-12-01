@@ -521,6 +521,47 @@ export interface Application {
   issuerCloseOut?: Signoff;
   /** Excavation worksheet: mandatory for excavations deeper than 1.5 m (PM and Artelia HSSE approve). */
   excavation?: ExcavationWorksheet;
+  /** Job Hazard / Risk Assessment filled in the app (AO-HSSE-JHA RA); prints on the client's form. */
+  jha?: JhaForm;
+}
+
+/** One hazard of a job step, with its control and the F x S = R rating before and after controls. */
+export interface JhaHazard {
+  hazard: string;
+  f?: number;
+  s?: number;
+  control: string;
+  f2?: number;
+  s2?: number;
+}
+
+export interface JhaStep {
+  task: string;
+  who: string;
+  hazards: JhaHazard[];
+}
+
+/** Daily review: site / task specific amendments to the risk assessment. */
+export interface JhaAmendment {
+  step: string;
+  jobStep: string;
+  hazard: string;
+  control: string;
+}
+
+/** Job Hazard / Risk Assessment (Artelia AO-HSSE-JHA RA). */
+export interface JhaForm {
+  raNumber?: string;
+  contractor?: string;
+  siteName?: string;
+  date?: string; // YYYY-MM-DD
+  description?: string;
+  equipment: string[];
+  ppe: string[]; // keys of JHA_PPE
+  additionalPpe?: string;
+  activities: string[]; // permit-triggering activities that apply
+  steps: JhaStep[];
+  amendments?: JhaAmendment[];
 }
 
 /** A stored page or PDF (kept on the server in live mode and fetched when opened). */
