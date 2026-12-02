@@ -84,7 +84,7 @@ export function PtwDetailsForm({ value, onChange, papers, onPapers }: { value: P
       if (hit.length) { patch.attachments = Array.from(new Set([...(v.attachments ?? []), ...hit])); n++; }
     }
     if (found.swc) {
-      const hit = SWC_ACTIVITIES.filter((a) => a.label.split(/\s+/).some((w) => w.length > 4 && found.swc.toLowerCase().includes(w.toLowerCase()))).map((a) => a.key);
+      const hit = SWC_ACTIVITIES.filter((a) => a.key !== 'REENERGISE').filter((a) => a.label.split(/\s+/).some((w) => w.length > 4 && found.swc.toLowerCase().includes(w.toLowerCase()))).map((a) => a.key);
       if (hit.length) { patch.startWorkChecks = Array.from(new Set([...(v.startWorkChecks ?? []), ...hit])); n++; }
     }
     onChange({ ...v, ...patch });
@@ -181,7 +181,7 @@ export function PtwDetailsForm({ value, onChange, papers, onPapers }: { value: P
       <section>
         <p className="label">Start Work Checks to use</p>
         <div className="flex flex-wrap gap-1.5">
-          {SWC_ACTIVITIES.map((a) => (
+          {SWC_ACTIVITIES.filter((a) => a.key !== 'REENERGISE').map((a) => (
             <button key={a.key} type="button" onClick={() => toggle('startWorkChecks', a.key)} className={`rounded-full border px-2.5 py-1 text-xs ${v.startWorkChecks?.includes(a.key) ? 'border-petrol-500 bg-petrol-500 text-white' : 'border-petrol-100 text-slate-600 hover:bg-petrol-50'}`}>{a.label}</button>
           ))}
         </div>

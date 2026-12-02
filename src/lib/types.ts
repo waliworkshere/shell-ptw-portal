@@ -305,6 +305,8 @@ export interface SiteLogEntry {
   fireWarden?: boolean;
   timeIn: string; // HH:MM
   timeOut?: string;
+  /** Sign-outs made by mistake and undone (kept for the record). */
+  outUndone?: string[];
   temp?: string;
   cough?: boolean;
   blueZone?: boolean;

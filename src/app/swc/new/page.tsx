@@ -42,7 +42,7 @@ function NewSwc() {
     setChecked({ id: r.id, number: r.number, stationId: r.stationId });
     if (r.stationId) setStationId(r.stationId);
   }
-  const [activity, setActivity] = useState('');
+  const [activity, setActivity] = useState(params.get('activity') ?? '');
   const [stationId, setStationId] = useState(permit?.stationId ?? '');
   const [location, setLocation] = useState('');
   const [verifier, setVerifier] = useState('');

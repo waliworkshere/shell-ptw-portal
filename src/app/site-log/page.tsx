@@ -203,13 +203,16 @@ function LogBook({ log, canEdit, live, onClose, update }: { log: WorkCheck; canE
                   <td className="px-2 py-1.5">{box('firstAider')}</td>
                   <td className="px-2 py-1.5">{box('fireWarden')}</td>
                   <td className="app-number px-2 py-1.5">{e.timeIn}</td>
-                  <td className="app-number px-2 py-1.5">{e.timeOut ?? (ro ? '—' : <button onClick={() => set(e.id, { timeOut: nowHm() })} className="inline-flex items-center gap-1 text-petrol-600 hover:underline"><LogOut size={11} /> Out</button>)}</td>
+                  <td className="app-number px-2 py-1.5">{e.timeOut ? (
+                    <span className="inline-flex items-center gap-1">{e.timeOut}{!ro && <button title="Signed out by mistake? Undo" onClick={() => { if (confirm(`Undo the sign-out of ${e.name} at ${e.timeOut}? They will show as on site again.`)) set(e.id, { timeOut: undefined, outUndone: [...(e.outUndone ?? []), `${e.timeOut} undone at ${nowHm()}`] }); }} className="text-[10px] text-rust-600 hover:underline">Undo</button>}</span>
+                  ) : (ro ? '—' : <button onClick={() => set(e.id, { timeOut: nowHm() })} className="inline-flex items-center gap-1 text-petrol-600 hover:underline"><LogOut size={11} /> Out</button>)}
+                  {!!e.outUndone?.length && <span className="block text-[9px] text-slate-400" title={e.outUndone.join('; ')}>sign-out corrected</span>}</td>
                   <td className="px-2 py-1.5"><input disabled={ro} className="w-14 rounded border border-petrol-100 px-1 py-0.5" value={e.temp ?? ''} onChange={(ev) => set(e.id, { temp: ev.target.value })} placeholder="°C" /></td>
                   <td className="px-2 py-1.5">{box('cough')}</td>
                   <td className="px-2 py-1.5">{box('blueZone')}</td>
                   <td className="px-2 py-1.5">{box('tbt')}</td>
                   <td className="px-2 py-1.5">{box('swd')}</td>
-                  <td className="px-2 py-1.5">{e.signedAt ? <span className="text-leaf-700">✓</span> : ro ? '—' : <button onClick={() => set(e.id, { signedAt: new Date().toISOString() })} className="text-petrol-600 hover:underline">Sign</button>}</td>
+                  <td className="px-2 py-1.5">{e.signedAt ? <span className="inline-flex items-center gap-1 text-leaf-700">✓{!ro && <button title="Undo the signature" onClick={() => set(e.id, { signedAt: undefined })} className="text-[10px] text-rust-600 hover:underline">Undo</button>}</span> : ro ? '—' : <button onClick={() => set(e.id, { signedAt: new Date().toISOString() })} className="text-petrol-600 hover:underline">Sign</button>}</td>
                 </tr>
               );
             })}

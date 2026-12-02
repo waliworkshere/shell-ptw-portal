@@ -16,25 +16,29 @@ export interface SwcState {
 export const emptySwc = (): SwcState => ({ answers: {}, verified: {}, choices: {}, gas: {} });
 
 /** The Shell "Start-Work Checks" form, laid out as printed: actions on the left, the numbered illustration on the right. */
-export function SwcSheet({ activity, st, setSt, workerName, verifierName }: {
+export function SwcSheet({ activity, st, setSt, workerName, verifierName, date }: {
   activity: string;
   st: SwcState;
   setSt: (f: (s: SwcState) => SwcState) => void;
   workerName: string;
   verifierName: string;
+  /** When the check is done (ISO); shown on every form. Defaults to now. */
+  date?: string;
 }) {
   const blocks = swcBlocks(activity, st.choices);
+  const when = date ? new Date(date) : new Date();
+  const dateText = `${when.toLocaleDateString('en-GB')} · ${when.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
   return (
     <div className="space-y-6">
       {blocks.map((b) => (
-        <SwcBlockView key={b.prefix + b.form.key} block={b} st={st} setSt={setSt} workerName={workerName} verifierName={verifierName} />
+        <SwcBlockView key={b.prefix + b.form.key} block={b} st={st} setSt={setSt} workerName={workerName} verifierName={verifierName} dateText={dateText} />
       ))}
     </div>
   );
 }
 
-function SwcBlockView({ block, st, setSt, workerName, verifierName }: {
-  block: SwcBlock; st: SwcState; setSt: (f: (s: SwcState) => SwcState) => void; workerName: string; verifierName: string;
+function SwcBlockView({ block, st, setSt, workerName, verifierName, dateText }: {
+  block: SwcBlock; st: SwcState; setSt: (f: (s: SwcState) => SwcState) => void; workerName: string; verifierName: string; dateText: string;
 }) {
   const { form, prefix } = block;
   const wi = initialsOf(workerName) || '✓';
@@ -51,7 +55,10 @@ function SwcBlockView({ block, st, setSt, workerName, verifierName }: {
       </div>
       <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)]">
         <div className="min-w-0">
-          <p className="bg-[#0a2f6b] px-3 py-2 text-sm text-white"><b>Start Work Authority:</b> Confirm below are in place and verified prior to starting work</p>
+          <p className="flex flex-wrap items-center justify-between gap-2 bg-[#0a2f6b] px-3 py-2 text-sm text-white">
+            <span>{form.key === 'REENERGISE' ? <><b>Re-Energise:</b> Confirm below are in place and verified before the equipment is put back in service</> : <><b>Start Work Authority:</b> Confirm below are in place and verified prior to starting work</>}</span>
+            <span className="app-number rounded bg-white/15 px-2 py-0.5 text-xs font-semibold">Date: {dateText}</span>
+          </p>
           {/* Illustration on small screens */}
           <img src={form.image} alt={`${form.title} — numbered illustration`} className="mx-auto block max-h-56 w-auto p-3 lg:hidden" />
           <div className="grid grid-cols-[minmax(0,1fr)_4.5rem_4.5rem] border-t border-slate-300 text-[11px] font-semibold leading-tight text-ink sm:grid-cols-[minmax(0,1fr)_6rem_6rem]">

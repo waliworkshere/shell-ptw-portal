@@ -289,7 +289,7 @@ export const SWC_FORMS: SwcForm[] = [
     ] }],
   },
   {
-    key: 'ISOLATION', label: 'Isolation of Hazardous Energy (De-Energise & Re-Energise)', title: 'Isolation of Hazardous Energy (De-Energise & Re-Energise)', image: IMG('isolation-of-hazardous-energy'), doc: DOC('isolation-of-hazardous-energy'),
+    key: 'ISOLATION', label: 'Isolation of Hazardous Energy (De-Energise)', title: 'Isolation of Hazardous Energy (De-Energise)', image: IMG('isolation-of-hazardous-energy'), doc: DOC('isolation-of-hazardous-energy'),
     sections: [
       { title: 'De-Energise', items: [
         { n: 1, key: 'i1', text: 'Isolation points are identified per plan and the lines have been walked.', howTo: [
@@ -312,6 +312,12 @@ export const SWC_FORMS: SwcForm[] = [
           'Confirm gas testing and atmospheric monitoring will occur when opening piping, equipment, etc.',
         ] },
       ] },
+    ],
+  },
+  {
+    key: 'REENERGISE', label: 'Re-Energise (after Isolation of Hazardous Energy)', title: 'Isolation of Hazardous Energy (Re-Energise)', image: IMG('isolation-of-hazardous-energy'), doc: DOC('isolation-of-hazardous-energy'),
+    /** Done separately when the work is finished, before the equipment goes back in service (steps 6–8 of the Shell IHE form). */
+    sections: [
       { title: 'Re-Energise', items: [
         { n: 6, key: 'i6', text: 'Isolation devices are removed per plan.', howTo: [
           'Physically inspect: equipment to confirm scope of work was completed; work area to confirm all mechanical, process and electrical isolations were removed; bleed and vent points to confirm they are closed.',
